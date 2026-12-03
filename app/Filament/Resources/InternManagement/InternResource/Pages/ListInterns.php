@@ -275,7 +275,7 @@ class ListInterns extends Page
             return;
         }
 
-        $validStatus = in_array($this->selectedAttendanceStatus, ['present', 'wfh', 'leave', 'absent'])
+        $validStatus = in_array($this->selectedAttendanceStatus, ['present', 'wfh', 'late', 'leave', 'absent'])
             ? $this->selectedAttendanceStatus
             : 'present';
 
@@ -300,6 +300,7 @@ class ListInterns extends Page
         $statusLabels = [
             'present' => 'Present',
             'wfh'     => 'Work From Home (WFH)',
+            'late'    => 'Late',
             'leave'   => 'Leave',
             'absent'  => 'Absent',
         ];
@@ -352,7 +353,7 @@ class ListInterns extends Page
             return;
         }
 
-        $this->selectedAttendanceStatus = in_array($status, ['present', 'wfh', 'leave', 'absent']) ? $status : 'present';
+        $this->selectedAttendanceStatus = in_array($status, ['present', 'wfh', 'late', 'leave', 'absent']) ? $status : 'present';
         $this->executeMarkAttendance();
     }
 
@@ -556,7 +557,7 @@ class ListInterns extends Page
             ->count();
 
         $presentCount = Attendance::whereDate('date', now()->toDateString())
-            ->where('status', 'present')
+            ->whereIn('status', ['present', 'wfh', 'late'])
             ->count();
 
         $presentDisplay = "{$presentCount} / {$activeInterns}";
@@ -580,7 +581,7 @@ class ListInterns extends Page
 
     public function getInternsQuery()
     {
-        $query = Intern::with(['offerletter', 'application', 'batch', 'team', 'submissions', 'attendances']);
+        $query = Intern::with(['offerletter', 'application', 'batch', 'team', 'projectModules', 'submissions', 'attendances']);
 
         // View Mode Filter: Current Active, Archived Cycles, or All
         if ($this->viewMode === 'current') {

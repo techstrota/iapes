@@ -125,7 +125,7 @@ class CandidateResource extends Resource
                                 ->maxLength(255),
                         ]),
 
-                        Grid::make(3)->schema([
+                        Grid::make(4)->schema([
                             TextInput::make('cgpa')
                                 ->label('CGPA / Percentage')
                                 ->prefixIcon('heroicon-m-star')
@@ -133,6 +133,16 @@ class CandidateResource extends Resource
                                 ->step(0.01)
                                 ->required()
                                 ->maxValue(100),
+
+                            Select::make('has_laptop')
+                                ->label('Has Laptop?')
+                                ->prefixIcon('heroicon-m-computer-desktop')
+                                ->options([
+                                    'Yes' => 'Yes',
+                                    'No'  => 'No',
+                                ])
+                                ->default('Yes')
+                                ->required(),
 
                             TextInput::make('duration')
                                 ->label('Duration')
@@ -270,6 +280,13 @@ class CandidateResource extends Resource
                         ->pluck('domain', 'domain')
                         ->toArray()
                     ),
+
+                SelectFilter::make('has_laptop')
+                    ->label('Has Laptop')
+                    ->options([
+                        'Yes' => 'Yes',
+                        'No'  => 'No',
+                    ]),
             ])
 
             ->actions([

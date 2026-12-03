@@ -159,8 +159,8 @@
                         {{ $data['attendance_rate'] }}%
                     </div>
                     <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: 11.5px; color: #8e909f;">
-                        <span style="color: #93c5fd; font-weight: 700;">{{ $data['present_days'] }} / {{ $data['total_attendance_days'] }} Present</span>
-                        <span>{{ $data['late_days'] }} Late · {{ $data['leave_days'] }} Leave</span>
+                        <span style="color: #93c5fd; font-weight: 700;">{{ $data['attended_days'] ?? ($data['present_days'] + ($data['wfh_days'] ?? 0) + $data['late_days']) }} / {{ $data['total_attendance_days'] }} Attended</span>
+                        <span>{{ $data['wfh_days'] ?? 0 }} WFH · {{ $data['late_days'] }} Late</span>
                     </div>
                 </a>
 
@@ -200,7 +200,17 @@
                     <div style="font-size: 20px; font-weight: 800; color: #ffffff; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
                         {{ $data['team']?->team_name ?? 'Individual Work' }}
                     </div>
-                    <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 12px; font-size: 11.5px; color: #8e909f;">
+                    @if(isset($data['intern']) && $data['intern']->assigned_module)
+                        <div style="font-size: 11px; font-weight: 600; color: #38bdf8; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                            🧩 {{ $data['intern']->assigned_module }}
+                        </div>
+                    @endif
+                    @if($data['team'] && filled($data['team']->attachment_path))
+                        <div style="margin-top: 4px; display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; color: #60a5fa; background: rgba(59, 130, 246, 0.12); padding: 1px 7px; border-radius: 4px; border: 1px solid rgba(59, 130, 246, 0.25);">
+                            📎 Project Doc Attached
+                        </div>
+                    @endif
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: 11.5px; color: #8e909f;">
                         <span style="color: #b8c4ff; font-weight: 700;">{{ $data['batch']?->batch_name ?? 'Active Batch' }}</span>
                         <span>{{ $data['teammates']->count() }} Teammates</span>
                     </div>
@@ -349,20 +359,35 @@
                                             <span style="width: 8px; height: 8px; border-radius: 50%; background-color: #10b981;"></span>
                                             Marked Present for Today
                                         </span>
+                                    @elseif($tStatus === 'wfh')
+                                        <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #60a5fa;">
+                                            <span style="width: 8px; height: 8px; border-radius: 50%; background-color: #3b82f6;"></span>
+                                            Marked WFH (Work From Home) Today
+                                        </span>
                                     @elseif($tStatus === 'late')
                                         <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #fbbf24;">
                                             <span style="width: 8px; height: 8px; border-radius: 50%; background-color: #f59e0b;"></span>
                                             Marked Late Arrival for Today
                                         </span>
                                     @elseif($tStatus === 'leave')
-                                        <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #93c5fd;">
-                                            <span style="width: 8px; height: 8px; border-radius: 50%; background-color: #3b82f6;"></span>
+                                        <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #c084fc;">
+                                            <span style="width: 8px; height: 8px; border-radius: 50%; background-color: #a855f7;"></span>
                                             On Approved Leave Today
                                         </span>
-                                    @else
+                                    @elseif($tStatus === 'holiday')
+                                        <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #d8b4fe;">
+                                            <span style="width: 8px; height: 8px; border-radius: 50%; background-color: #9333ea;"></span>
+                                            Official Holiday Today
+                                        </span>
+                                    @elseif($tStatus === 'absent')
                                         <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #f87171;">
                                             <span style="width: 8px; height: 8px; border-radius: 50%; background-color: #ef4444;"></span>
                                             Marked Absent Today
+                                        </span>
+                                    @else
+                                        <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #94a3b8;">
+                                            <span style="width: 8px; height: 8px; border-radius: 50%; background-color: #64748b;"></span>
+                                            {{ ucfirst($tStatus) }}
                                         </span>
                                     @endif
                                 @else
@@ -377,26 +402,31 @@
                             </span>
                         </div>
 
-                        {{-- 4 Mini Counters (Matching Admin) --}}
-                        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;">
-                            <div style="background-color: #090e1c; border: 1px solid #1c2638; border-radius: 10px; padding: 12px; text-align: center;">
+                        {{-- 5 Mini Counters (Present, WFH, Late, Leave, Absent) --}}
+                        <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px;">
+                            <div style="background-color: #090e1c; border: 1px solid #1c2638; border-radius: 10px; padding: 12px 8px; text-align: center;">
                                 <div style="font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #4edea3;">Present</div>
-                                <div style="font-size: 22px; font-weight: 800; color: #4edea3; margin-top: 2px;">{{ $data['present_days'] }}</div>
+                                <div style="font-size: 20px; font-weight: 800; color: #4edea3; margin-top: 2px;">{{ $data['present_days'] }}</div>
                             </div>
 
-                            <div style="background-color: #090e1c; border: 1px solid #1c2638; border-radius: 10px; padding: 12px; text-align: center;">
+                            <div style="background-color: #090e1c; border: 1px solid #1c2638; border-radius: 10px; padding: 12px 8px; text-align: center;">
+                                <div style="font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #60a5fa;">WFH</div>
+                                <div style="font-size: 20px; font-weight: 800; color: #60a5fa; margin-top: 2px;">{{ $data['wfh_days'] ?? 0 }}</div>
+                            </div>
+
+                            <div style="background-color: #090e1c; border: 1px solid #1c2638; border-radius: 10px; padding: 12px 8px; text-align: center;">
                                 <div style="font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #fbbf24;">Late</div>
-                                <div style="font-size: 22px; font-weight: 800; color: #fbbf24; margin-top: 2px;">{{ $data['late_days'] }}</div>
+                                <div style="font-size: 20px; font-weight: 800; color: #fbbf24; margin-top: 2px;">{{ $data['late_days'] }}</div>
                             </div>
 
-                            <div style="background-color: #090e1c; border: 1px solid #1c2638; border-radius: 10px; padding: 12px; text-align: center;">
-                                <div style="font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #93c5fd;">Leave</div>
-                                <div style="font-size: 22px; font-weight: 800; color: #93c5fd; margin-top: 2px;">{{ $data['leave_days'] }}</div>
+                            <div style="background-color: #090e1c; border: 1px solid #1c2638; border-radius: 10px; padding: 12px 8px; text-align: center;">
+                                <div style="font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #c084fc;">Leave</div>
+                                <div style="font-size: 20px; font-weight: 800; color: #c084fc; margin-top: 2px;">{{ $data['leave_days'] }}</div>
                             </div>
 
-                            <div style="background-color: #090e1c; border: 1px solid #1c2638; border-radius: 10px; padding: 12px; text-align: center;">
+                            <div style="background-color: #090e1c; border: 1px solid #1c2638; border-radius: 10px; padding: 12px 8px; text-align: center;">
                                 <div style="font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #f87171;">Absent</div>
-                                <div style="font-size: 22px; font-weight: 800; color: #f87171; margin-top: 2px;">{{ $data['absent_days'] }}</div>
+                                <div style="font-size: 20px; font-weight: 800; color: #f87171; margin-top: 2px;">{{ $data['absent_days'] }}</div>
                             </div>
                         </div>
                     </div>
@@ -523,13 +553,21 @@
                             </div>
 
                             <div style="display: flex; align-items: center; gap: 8px;">
+                                @if($rep?->progress_report_template === 'svit')
+                                    <a href="{{ route('intern.progress_report.download', ['id' => $rep->id, 'svit_mode' => 'cover_only']) }}"
+                                       target="_blank"
+                                       style="display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 8px 11px; background-color: rgba(59, 130, 246, 0.14); border: 1px solid rgba(59, 130, 246, 0.35); border-radius: 9px; color: #93c5fd; font-size: 11.5px; font-weight: 700; text-decoration: none;"
+                                       title="Download SVIT Page 1 Cover & Guide Signatures Sheet">
+                                        📄 Cover
+                                    </a>
+                                @endif
                                 <a href="{{ route('intern.progress_report.download', ['id' => $rep->id]) }}"
                                    target="_blank"
                                    style="flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; background: linear-gradient(135deg, #059669 0%, #10b981 100%); color: #ffffff; padding: 8px 14px; border-radius: 9px; font-size: 12px; font-weight: 700; text-decoration: none; box-shadow: 0 2px 10px rgba(16, 185, 129, 0.35); transition: all 0.15s ease;">
                                     <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                     </svg>
-                                    <span>Download PDF</span>
+                                    <span>{{ $rep?->progress_report_template === 'svit' && ($rep?->svit_page_mode === 'logs_only') ? 'Daily Logs PDF' : 'Download PDF' }}</span>
                                 </a>
 
                                 @if(($data['total_progress_reports'] ?? 0) > 1)
@@ -564,18 +602,101 @@
                             </div>
 
                             <div style="background-color: #090e1c; border: 1px solid #1c2638; border-radius: 10px; padding: 12px;">
-                                <div style="font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: #8e909f;">Assigned Team</div>
+                                <div style="display: flex; align-items: center; justify-content: space-between;">
+                                    <span style="font-size: 10.5px; font-weight: 700; text-transform: uppercase; color: #8e909f;">Assigned Team</span>
+                                    @if(isset($data['intern']) && $data['intern']->assigned_module)
+                                        <span style="font-size: 10.5px; font-weight: 700; color: #38bdf8; background: rgba(14, 165, 233, 0.12); border: 1px solid rgba(14, 165, 233, 0.3); padding: 1px 6px; border-radius: 4px;">
+                                            🧩 {{ $data['intern']->assigned_module }}
+                                        </span>
+                                    @endif
+                                </div>
                                 <div style="font-size: 14px; font-weight: 700; color: #34d399; margin-top: 2px;">
                                     {{ $data['team']?->team_name ?? 'Individual Contributor' }}
                                 </div>
+
+                                {{-- Project Attachment Download --}}
+                                @if($data['team'] && filled($data['team']->attachment_path))
+                                    @php
+                                        $teamDoc = $data['team']->attachment_path;
+                                        $teamExt = strtolower(pathinfo($teamDoc, PATHINFO_EXTENSION));
+                                        $tIsPdf = $teamExt === 'pdf';
+                                        $tIsWord = in_array($teamExt, ['doc', 'docx']);
+                                        $teamLabel = $tIsPdf ? 'PDF Spec' : ($tIsWord ? 'Word Doc' : strtoupper($teamExt) . ' Doc');
+                                    @endphp
+                                    <div style="margin-top: 10px; padding: 9px 12px; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                                        <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+                                            <div style="width: 26px; height: 26px; border-radius: 6px; background: {{ $tIsPdf ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)' }}; color: {{ $tIsPdf ? '#f87171' : '#60a5fa' }}; display: flex; align-items: center; justify-content: center; font-size: 9.5px; font-weight: 800; border: 1px solid {{ $tIsPdf ? 'rgba(239, 68, 68, 0.3)' : 'rgba(59, 130, 246, 0.3)' }}; flex-shrink: 0;">
+                                                {{ $tIsPdf ? 'PDF' : ($tIsWord ? 'DOC' : 'FILE') }}
+                                            </div>
+                                            <div style="min-width: 0;">
+                                                <div style="font-size: 11.5px; font-weight: 700; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                                    Project Specification
+                                                </div>
+                                                <div style="font-size: 10px; color: #8e909f;">
+                                                    {{ $teamLabel }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <a href="{{ asset('storage/' . $teamDoc) }}" target="_blank" download
+                                           style="display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; background-color: #1e40af; border: 1px solid #3b82f6; color: #ffffff; border-radius: 6px; font-size: 11px; font-weight: 700; text-decoration: none; white-space: nowrap; box-shadow: 0 2px 6px rgba(30, 64, 175, 0.4); transition: all 0.15s ease;">
+                                            <svg style="width: 12px; height: 12px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                            </svg>
+                                            <span>Download</span>
+                                        </a>
+                                    </div>
+                                @endif
+
+                                {{-- Assigned Module Attachment Download --}}
+                                @php
+                                    $myMod = $data['intern']->currentProjectModule;
+                                @endphp
+                                @if($myMod && filled($myMod->attachment_path))
+                                    @php
+                                        $modDoc = $myMod->attachment_path;
+                                        $modExt = strtolower(pathinfo($modDoc, PATHINFO_EXTENSION));
+                                        $mIsPdf = $modExt === 'pdf';
+                                        $mIsWord = in_array($modExt, ['doc', 'docx']);
+                                        $modLabel = $mIsPdf ? 'PDF Doc' : ($mIsWord ? 'Word Doc' : strtoupper($modExt) . ' Doc');
+                                    @endphp
+                                    <div style="margin-top: 8px; padding: 9px 12px; background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.25); border-radius: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                                        <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+                                            <div style="width: 26px; height: 26px; border-radius: 6px; background: {{ $mIsPdf ? 'rgba(239, 68, 68, 0.15)' : 'rgba(168, 85, 247, 0.15)' }}; color: {{ $mIsPdf ? '#f87171' : '#c084fc' }}; display: flex; align-items: center; justify-content: center; font-size: 9.5px; font-weight: 800; border: 1px solid {{ $mIsPdf ? 'rgba(239, 68, 68, 0.3)' : 'rgba(168, 85, 247, 0.3)' }}; flex-shrink: 0;">
+                                                {{ $mIsPdf ? 'PDF' : ($mIsWord ? 'DOC' : 'MOD') }}
+                                            </div>
+                                            <div style="min-width: 0;">
+                                                <div style="font-size: 11.5px; font-weight: 700; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                                    Module Scope Doc
+                                                </div>
+                                                <div style="font-size: 10px; color: #8e909f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                                    {{ $myMod->module_name }} ({{ $modLabel }})
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <a href="{{ asset('storage/' . $modDoc) }}" target="_blank" download
+                                           style="display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; background-color: #6b21a8; border: 1px solid #a855f7; color: #ffffff; border-radius: 6px; font-size: 11px; font-weight: 700; text-decoration: none; white-space: nowrap; box-shadow: 0 2px 6px rgba(107, 33, 168, 0.4); transition: all 0.15s ease;">
+                                            <svg style="width: 12px; height: 12px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                            </svg>
+                                            <span>Download</span>
+                                        </a>
+                                    </div>
+                                @endif
                                 @if($data['teammates']->isNotEmpty())
                                     <div style="margin-top: 8px;">
                                         <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #8e909f; margin-bottom: 4px;">Teammates:</div>
                                         <div style="display: flex; flex-direction: column; gap: 4px;">
                                             @foreach($data['teammates'] as $mate)
                                                 <div style="display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #cbd5e1;">
-                                                    <span>👤 {{ $mate->name }}</span>
-                                                    <span style="font-size: 10.5px; color: #8e909f;">{{ $mate->intern_code }}</span>
+                                                    <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px;">👤 {{ $mate->name }}</span>
+                                                    <div style="display: flex; align-items: center; gap: 5px;">
+                                                        @if($mate->assigned_module)
+                                                            <span style="font-size: 9.5px; color: #93c5fd; background: rgba(59, 130, 246, 0.12); padding: 1px 5px; border-radius: 4px; border: 1px solid rgba(59, 130, 246, 0.25);">
+                                                                {{ $mate->assigned_module }}
+                                                            </span>
+                                                        @endif
+                                                        <span style="font-size: 10.5px; color: #8e909f;">{{ $mate->intern_code }}</span>
+                                                    </div>
                                                 </div>
                                             @endforeach
                                         </div>

@@ -102,12 +102,15 @@ class ViewInternProfile extends ViewRecord
                 ->icon('heroicon-o-pencil-square')
                 ->color('primary')
                 ->fillForm(fn (Intern $record): array => [
-                    'phone'      => $record->phone,
-                    'college'    => $record->college,
-                    'roll_no'    => $record->roll_no,
-                    'university' => $record->university,
-                    'degree'     => $record->degree,
-                    'skills'     => $record->skills,
+                    'phone'               => $record->phone,
+                    'college'             => $record->college,
+                    'roll_no'             => $record->roll_no,
+                    'subject_code_name'   => $record->subject_code_name,
+                    'university'          => $record->university,
+                    'degree'              => $record->degree,
+                    'skills'              => $record->skills,
+                    'internal_guide_name' => $record->internal_guide_name,
+                    'external_guide_name' => $record->external_guide_name ?: $record->team?->mentor_name,
                 ])
                 ->form([
                     Forms\Components\TextInput::make('phone')
@@ -124,6 +127,12 @@ class ViewInternProfile extends ViewRecord
                         ->placeholder('e.g. 220010116001')
                         ->maxLength(100),
 
+                    Forms\Components\TextInput::make('subject_code_name')
+                        ->label('Subject Code & Name (Optional)')
+                        ->placeholder('e.g. US06SEBIT07 - Internship')
+                        ->helperText('Leave blank to use your college default subject code.')
+                        ->maxLength(255),
+
                     Forms\Components\TextInput::make('university')
                         ->label('Affiliated University')
                         ->maxLength(255),
@@ -134,7 +143,19 @@ class ViewInternProfile extends ViewRecord
 
                     Forms\Components\TextInput::make('skills')
                         ->label('Skills & Technologies (comma-separated)')
+                        ->helperText('Also used as Tools & Technology in your college progress reports.')
                         ->placeholder('e.g. PHP, Laravel, React, Python, MySQL')
+                        ->maxLength(255),
+
+                    Forms\Components\TextInput::make('internal_guide_name')
+                        ->label('Internal Guide Name (College Faculty - Optional)')
+                        ->placeholder('e.g. Prof. Vishal Patel')
+                        ->maxLength(255),
+
+                    Forms\Components\TextInput::make('external_guide_name')
+                        ->label('External Guide Name (Company Mentor - Optional)')
+                        ->helperText('Leave blank or keep pre-filled team mentor name.')
+                        ->placeholder(fn (?Intern $record) => $record?->team?->mentor_name ?: 'e.g. Badal Jamod')
                         ->maxLength(255),
                 ])
                 ->action(function (array $data, Intern $record) {

@@ -60,6 +60,44 @@ class ProgressReportResource extends Resource
                             ->required()
                             ->columnSpanFull(),
 
+                        Select::make('progress_report_template')
+                            ->label('Progress Report Template Design')
+                            ->options(\App\Models\ReportManagement\ProgressReport::getTemplateOptions())
+                            ->default('default')
+                            ->required()
+                            ->native(false)
+                            ->live()
+                            ->afterStateUpdated(function ($state, Forms\Set $set, Forms\Get $get) {
+                                if ($state === 'svit' && blank($get('subject_code_name'))) {
+                                    $collegeName = $get('college_name');
+                                    $col = filled($collegeName)
+                                        ? \App\Models\ReportManagement\College::whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($collegeName))])->first()
+                                        : \App\Models\ReportManagement\College::where('progress_report_template', 'svit')->first();
+                                    if ($col && filled($col->default_subject_code)) {
+                                        $set('subject_code_name', $col->default_subject_code);
+                                    }
+                                }
+                            })
+                            ->helperText('All interns enrolled in this report will have their progress reports generated in this format.')
+                            ->columnSpanFull(),
+
+                        TextInput::make('subject_code_name')
+                            ->label('Subject Code & Name (Optional — SVIT Format)')
+                            ->placeholder('e.g. US06SEBIT07 - Internship')
+                            ->maxLength(255)
+                            ->visible(fn ($get) => $get('progress_report_template') === 'svit')
+                            ->helperText('Leave blank to automatically use the College default or Student profile value.')
+                            ->columnSpanFull(),
+
+                        Select::make('svit_page_mode')
+                            ->label('SVIT Pages to Include')
+                            ->options(\App\Models\ReportManagement\ProgressReport::getSvitPageModeOptions())
+                            ->default('both')
+                            ->native(false)
+                            ->visible(fn ($get) => $get('progress_report_template') === 'svit')
+                            ->helperText('Print Page 1 (Cover + Guide Signatures) only once (Week 1), then choose "Daily Logs Only" for subsequent weeks.')
+                            ->columnSpanFull(),
+
                         TextInput::make('title')
                             ->label(fn ($get) => $get('report_type') === 'monthly' ? 'Monthly Review Title' : 'Report Title')
                             ->placeholder(fn ($get) => $get('report_type') === 'monthly'
@@ -97,9 +135,10 @@ class ProgressReportResource extends Resource
                         Select::make('selection_mode')
                             ->label('Selection Mode')
                             ->options([
-                                'intern' => '👥 Specific Interns (Direct Selection)',
-                                'batch'  => '📦 Internship Batch (Bulk Select Cohort)',
-                                'team'   => '🚀 Project Team / Squad (Bulk Select Squad)',
+                                'intern'  => '👥 Specific Interns (Direct Selection)',
+                                'batch'   => '📦 Internship Batch (Bulk Select Cohort)',
+                                'team'    => '🚀 Project Team / Squad (Bulk Select Squad)',
+                                'college' => '🎓 College / Institution (Bulk Select by College)',
                             ])
                             ->default('intern')
                             ->live()
@@ -155,6 +194,37 @@ class ProgressReportResource extends Resource
                             ->visible(fn ($get) => $get('selection_mode') === 'team')
                             ->required(fn ($get) => $get('selection_mode') === 'team')
                             ->helperText('All active interns in this squad will be included.'),
+
+                        // 4. Select College
+                        Select::make('college_name')
+                            ->label('Select College / Institution')
+                            ->options(function () {
+                                return \App\Models\ReportManagement\College::orderBy('name')
+                                    ->pluck('name', 'name')
+                                    ->toArray();
+                            })
+                            ->searchable()
+                            ->preload()
+                            ->live()
+                            ->afterStateUpdated(function ($state, Forms\Set $set, Forms\Get $get) {
+                                if (filled($state)) {
+                                    $col = \App\Models\ReportManagement\College::whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($state))])->first();
+                                    if ($col && filled($col->progress_report_template) && $col->progress_report_template !== 'default') {
+                                        $set('progress_report_template', $col->progress_report_template);
+                                    } elseif (stripos($state, 'patel') !== false) {
+                                        $set('progress_report_template', 'pm_patel');
+                                    } elseif (stripos($state, 'svit') !== false || stripos($state, 'vasad') !== false) {
+                                        $set('progress_report_template', 'svit');
+                                    }
+
+                                    if ($col && filled($col->default_subject_code) && blank($get('subject_code_name'))) {
+                                        $set('subject_code_name', $col->default_subject_code);
+                                    }
+                                }
+                            })
+                            ->visible(fn ($get) => $get('selection_mode') === 'college')
+                            ->required(fn ($get) => $get('selection_mode') === 'college')
+                            ->helperText('All active interns enrolled under this college will be automatically included in this report.'),
                     ]),
 
                 // 3. Customizable Evaluation Criteria Template (Visible for Monthly / Final Review)
@@ -208,27 +278,50 @@ class ProgressReportResource extends Resource
                     ->formatStateUsing(fn ($state) => $state === 'monthly' ? 'Monthly Review' : 'Weekly Report')
                     ->color(fn ($state) => $state === 'monthly' ? 'purple' : 'info'),
 
+                TextColumn::make('progress_report_template')
+                    ->label('Template')
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => match ($state) {
+                        'pm_patel'   => 'P M Patel',
+                        'svit'       => 'SVIT Format',
+                        'template_a' => 'Format A (GTU)',
+                        'template_b' => 'Format B (Academic)',
+                        default      => 'Default Official',
+                    })
+                    ->color(fn ($state) => match ($state) {
+                        'pm_patel'   => 'success',
+                        'svit'       => 'info',
+                        'template_a' => 'warning',
+                        'template_b' => 'purple',
+                        default      => 'gray',
+                    }),
+
                 BadgeColumn::make('selection_mode')
                     ->label('Target Type')
                     ->formatStateUsing(fn ($state) => match ($state) {
-                        'batch'  => 'Batch Cohort',
-                        'team'   => 'Project Team',
-                        default  => 'Direct Interns',
+                        'batch'   => 'Batch Cohort',
+                        'team'    => 'Project Team',
+                        'college' => 'College-wise',
+                        default   => 'Direct Interns',
                     })
                     ->colors([
                         'info'    => 'batch',
                         'warning' => 'team',
+                        'purple'  => 'college',
                         'success' => 'intern',
                     ]),
 
                 TextColumn::make('target_display')
-                    ->label('Assigned Cohort / Squad')
+                    ->label('Assigned Cohort / Target')
                     ->state(function (ProgressReport $record): string {
                         if ($record->selection_mode === 'batch') {
                             return $record->batch?->batch_name ?? 'Batch';
                         }
                         if ($record->selection_mode === 'team') {
                             return $record->team?->team_name ?? 'Team';
+                        }
+                        if ($record->selection_mode === 'college') {
+                            return $record->college_name ?? 'College';
                         }
                         return $record->total_interns_count . ' Interns';
                     })
@@ -293,9 +386,21 @@ class ProgressReportResource extends Resource
                             ])
                             ->default('single_pdf')
                             ->required(),
+
+                        Select::make('svit_page_mode')
+                            ->label('SVIT Pages to Include')
+                            ->options(ProgressReport::getSvitPageModeOptions())
+                            ->default(fn (ProgressReport $record) => $record->svit_page_mode ?: 'both')
+                            ->visible(fn (ProgressReport $record) => $record->progress_report_template === 'svit')
+                            ->native(false),
                     ])
                     ->action(function (ProgressReport $record, array $data) {
-                        return static::processPdfDownload($record, $data['export_mode'] ?? 'single_pdf');
+                        return static::processPdfDownload(
+                            $record,
+                            $data['export_mode'] ?? 'single_pdf',
+                            null,
+                            $data['svit_page_mode'] ?? null
+                        );
                     }),
 
                 Tables\Actions\DeleteAction::make(),
@@ -305,9 +410,10 @@ class ProgressReportResource extends Resource
             ]);
     }
 
-    public static function processPdfDownload(ProgressReport $record, string $mode, ?int $singleInternId = null)
+    public static function processPdfDownload(ProgressReport $record, string $mode, ?int $singleInternId = null, ?string $svitPageMode = null)
     {
-        $record->loadMissing(['batch', 'team']);
+        $record->loadMissing(['batch', 'team', 'college']);
+        $resolvedSvitMode = $svitPageMode ?: ($record->svit_page_mode ?: 'both');
 
         $reportInterns = $record->reportInterns()
             ->whereHas('intern', function ($q) {
@@ -350,6 +456,30 @@ class ProgressReportResource extends Resource
             ? 'data:image/png;base64,' . base64_encode(file_get_contents($watermarkPath))
             : $logoBase64;
 
+        // Resolve template design view dynamically (supports college-specific templates)
+        $resolveView = function (?string $forcedTemplate = null, ?string $internCollege = null) use ($record): string {
+            $key = $forcedTemplate ?: ($record->progress_report_template ?? 'default');
+
+            if ($key === 'default' && filled($internCollege)) {
+                $col = \App\Models\ReportManagement\College::whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($internCollege))])->first();
+                if ($col && filled($col->progress_report_template) && $col->progress_report_template !== 'default') {
+                    $key = $col->progress_report_template;
+                } elseif (stripos($internCollege, 'patel') !== false) {
+                    $key = 'pm_patel';
+                } elseif (stripos($internCollege, 'svit') !== false || stripos($internCollege, 'vasad') !== false) {
+                    $key = 'svit';
+                }
+            }
+
+            return match ($key) {
+                'pm_patel'   => view()->exists('pdf.progress-reports.pm-patel') ? 'pdf.progress-reports.pm-patel' : 'pdf.intern-progress-report',
+                'svit'       => view()->exists('pdf.progress-reports.svit') ? 'pdf.progress-reports.svit' : 'pdf.intern-progress-report',
+                'template_a' => view()->exists('pdf.progress-reports.template-a') ? 'pdf.progress-reports.template-a' : 'pdf.intern-progress-report',
+                'template_b' => view()->exists('pdf.progress-reports.template-b') ? 'pdf.progress-reports.template-b' : 'pdf.intern-progress-report',
+                default      => view()->exists('pdf.progress-reports.default') ? 'pdf.progress-reports.default' : 'pdf.intern-progress-report',
+            };
+        };
+
         // ── 0. Single Intern (Current Selected Intern) ──
         if ($mode === 'current_intern' && $singleInternId) {
             $repIntern = $reportInterns->firstWhere('intern_id', $singleInternId);
@@ -362,12 +492,16 @@ class ProgressReportResource extends Resource
                 return null;
             }
 
-            $pdf = Pdf::loadView('pdf.intern-progress-report', [
+            $internCol = $repIntern->intern?->college ?: ($repIntern->intern?->university ?: '');
+            $viewName = $resolveView(null, $internCol);
+
+            $pdf = Pdf::loadView($viewName, [
                 'report'          => $record,
                 'reportInterns'   => collect([$repIntern]),
                 'logoBase64'      => $logoBase64,
                 'watermarkBase64' => $watermarkBase64,
                 'isSingle'        => true,
+                'svitPageMode'    => $resolvedSvitMode,
             ])
             ->setPaper('a4', 'portrait')
             ->setOption('isHtml5ParserEnabled', true)
@@ -385,12 +519,15 @@ class ProgressReportResource extends Resource
 
         // ── 1. Single Combined PDF ──
         if ($mode === 'single_pdf') {
-            $pdf = Pdf::loadView('pdf.intern-progress-report', [
+            $viewName = $resolveView();
+
+            $pdf = Pdf::loadView($viewName, [
                 'report'          => $record,
                 'reportInterns'   => $reportInterns,
                 'logoBase64'      => $logoBase64,
                 'watermarkBase64' => $watermarkBase64,
                 'isSingle'        => false,
+                'svitPageMode'    => $resolvedSvitMode,
             ])
             ->setPaper('a4', 'portrait')
             ->setOption('isHtml5ParserEnabled', true)
@@ -414,12 +551,16 @@ class ProgressReportResource extends Resource
         if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE)) {
             foreach ($reportInterns as $repIntern) {
                 $intern = $repIntern->intern;
-                $pdf = Pdf::loadView('pdf.intern-progress-report', [
+                $internCol = $intern?->college ?: ($intern?->university ?: '');
+                $internView = $resolveView(null, $internCol);
+
+                $pdf = Pdf::loadView($internView, [
                     'report'          => $record,
                     'reportInterns'   => collect([$repIntern]),
                     'logoBase64'      => $logoBase64,
                     'watermarkBase64' => $watermarkBase64,
                     'isSingle'        => true,
+                    'svitPageMode'    => $resolvedSvitMode,
                 ])
                 ->setPaper('a4', 'portrait')
                 ->setOption('isHtml5ParserEnabled', true)

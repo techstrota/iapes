@@ -48,6 +48,14 @@ class TaskReport extends Page
     // ── Pop-up Modal State for Export ─────────────────────────────────────
     public bool $showExportModal = false;
 
+    // ── Export Target / Intern Selection Condition ────────────────────────
+    public string $exportScope = 'all'; // 'all' or 'specific'
+    public string $exportFilterType = 'interns'; // 'interns', 'batch', 'college', 'team'
+    public array $exportSelectedInternIds = [];
+    public ?int $exportSelectedBatchId = null;
+    public ?string $exportSelectedCollege = null;
+    public ?int $exportSelectedTeamId = null;
+
     // ── Pop-up Modal State for Intern Task Dossier ─────────────────────────
     public bool $showDetailModal = false;
     public ?int $selectedDetailInternId = null;
@@ -138,6 +146,45 @@ class TaskReport extends Page
     public function deselectAllExportColumns(): void
     {
         $this->visibleColumns = ['sr_no', 'task_title', 'intern_name', 'timeliness_status', 'submitted_at'];
+    }
+
+    public function selectAllExportInterns(): void
+    {
+        $this->exportSelectedInternIds = $this->getExportInternOptions()->pluck('id')->map(fn($id) => (int)$id)->toArray();
+    }
+
+    public function deselectAllExportInterns(): void
+    {
+        $this->exportSelectedInternIds = [];
+    }
+
+    public function getExportInternOptions(): Collection
+    {
+        return Intern::query()
+            ->when($this->activeScope === 'active', fn ($q) => $q->where('is_active', true)->whereNull('cohort_archive_name'))
+            ->when($this->activeScope === 'archived', fn ($q) => $q->where(fn ($sub) => $sub->where('is_active', false)->orWhereNotNull('cohort_archive_name')))
+            ->orderBy('name')
+            ->get(['id', 'name', 'intern_code', 'college', 'is_active']);
+    }
+
+    public function getExportBatchOptions(): Collection
+    {
+        return InternshipBatch::orderBy('batch_name')->get(['id', 'batch_name', 'batch_timing']);
+    }
+
+    public function getExportCollegeOptions(): array
+    {
+        return Intern::whereNotNull('college')
+            ->where('college', '!=', '')
+            ->distinct()
+            ->orderBy('college')
+            ->pluck('college')
+            ->toArray();
+    }
+
+    public function getExportTeamOptions(): Collection
+    {
+        return InternTeam::orderBy('team_name')->get(['id', 'team_name']);
     }
 
     public function openInternDossier(int $internId): void
@@ -355,7 +402,48 @@ class TaskReport extends Page
         $allInterns = Intern::with(['batch', 'team', 'submissions'])->get();
 
         $matrix = $this->buildRawAssignmentMatrix($allTasks, $allAssignments, $allInterns);
-        $matrix = $this->filterAssignmentMatrix($matrix);
+
+        if ($this->exportScope === 'specific') {
+            // Apply Target Intern Filter
+            $matrix = $matrix->filter(function ($item) {
+                $intern = $item['intern'];
+                if ($this->exportFilterType === 'interns' && !empty($this->exportSelectedInternIds)) {
+                    return in_array($intern->id, $this->exportSelectedInternIds);
+                } elseif ($this->exportFilterType === 'batch' && $this->exportSelectedBatchId) {
+                    return $intern->internship_batch_id == $this->exportSelectedBatchId;
+                } elseif ($this->exportFilterType === 'college' && filled($this->exportSelectedCollege)) {
+                    return $intern->college === $this->exportSelectedCollege;
+                } elseif ($this->exportFilterType === 'team' && $this->exportSelectedTeamId) {
+                    return $intern->intern_team_id == $this->exportSelectedTeamId;
+                }
+                return true;
+            });
+
+            // Apply Custom Date Range if set in modal
+            if ($this->customStartDate || $this->customEndDate) {
+                $start = $this->customStartDate ? Carbon::parse($this->customStartDate)->startOfDay() : null;
+                $end = $this->customEndDate ? Carbon::parse($this->customEndDate)->endOfDay() : null;
+                $field = in_array($this->dateField, ['due_date', 'submitted_at', 'created_at']) ? $this->dateField : 'due_date';
+
+                $matrix = $matrix->filter(function ($item) use ($start, $end, $field) {
+                    $dateVal = null;
+                    if ($field === 'due_date') {
+                        $dateVal = $item['task']->due_date ? Carbon::parse($item['task']->due_date) : null;
+                    } elseif ($field === 'submitted_at') {
+                        $dateVal = $item['submission'] && $item['submission']->submitted_at ? Carbon::parse($item['submission']->submitted_at) : null;
+                    } elseif ($field === 'created_at') {
+                        $dateVal = $item['task']->created_at ? Carbon::parse($item['task']->created_at) : null;
+                    }
+                    if (!$dateVal) return false;
+                    if ($start && $end) return $dateVal->between($start, $end);
+                    if ($start) return $dateVal->greaterThanOrEqualTo($start);
+                    if ($end) return $dateVal->lessThanOrEqualTo($end);
+                    return true;
+                });
+            }
+        } else {
+            $matrix = $this->filterAssignmentMatrix($matrix);
+        }
 
         $allColDefs = $this->getColumnDefinitions();
         $cols = !empty($this->visibleColumns) ? $this->visibleColumns : array_keys($allColDefs);

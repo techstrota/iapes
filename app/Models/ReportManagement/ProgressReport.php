@@ -21,16 +21,44 @@ class ProgressReport extends Model
     protected $fillable = [
         'title',
         'report_type',
+        'progress_report_template',
+        'subject_code_name',
+        'svit_page_mode',
         'week_start_date',
         'week_end_date',
         'selection_mode',
         'batch_id',
         'team_id',
+        'college_name',
+        'college_id',
         'evaluation_criteria',
         'created_by',
         'status',
         'is_published',
     ];
+
+    public static function getTemplateOptions(): array
+    {
+        return [
+            'default'    => 'Default Standard (Techstrota Official)',
+            'pm_patel'   => 'P M Patel College Format',
+            'svit'       => 'SVIT College Format',
+        ];
+    }
+
+    public static function getSvitPageModeOptions(): array
+    {
+        return [
+            'both'       => 'Full Logbook (Page 1 Cover + Daily Logs)',
+            'logs_only'  => 'Daily Logs Only (Skip Page 1 Cover — Recommended for Week 2+)',
+            'cover_only' => 'Cover Page Only (Page 1 Details & Guide Signatures)',
+        ];
+    }
+
+    public function getTemplateNameAttribute(): string
+    {
+        return static::getTemplateOptions()[$this->progress_report_template ?? 'default'] ?? 'Default Standard';
+    }
 
     protected $casts = [
         'week_start_date'     => 'date',
@@ -98,6 +126,11 @@ class ProgressReport extends Model
     public function team(): BelongsTo
     {
         return $this->belongsTo(InternTeam::class, 'team_id');
+    }
+
+    public function college(): BelongsTo
+    {
+        return $this->belongsTo(College::class, 'college_id');
     }
 
     public function creator(): BelongsTo

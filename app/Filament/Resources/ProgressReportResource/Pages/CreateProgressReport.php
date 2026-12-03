@@ -50,6 +50,13 @@ class CreateProgressReport extends CreateRecord
             $data['evaluation_criteria'] = ProgressReport::getDefaultEvaluationCriteria();
         }
 
+        if (($data['selection_mode'] ?? '') === 'college' && !empty($data['college_name'])) {
+            $matched = \App\Models\ReportManagement\College::whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($data['college_name']))])->first();
+            if ($matched) {
+                $data['college_id'] = $matched->id;
+            }
+        }
+
         return $data;
     }
 
@@ -88,6 +95,15 @@ class CreateProgressReport extends CreateRecord
         } elseif ($mode === 'team' && !empty($data['team_id'])) {
             $internIds = Intern::active()
                 ->where('intern_team_id', $data['team_id'])
+                ->pluck('id')
+                ->toArray();
+        } elseif ($mode === 'college' && !empty($data['college_name'])) {
+            $collegeName = trim((string) $data['college_name']);
+            $internIds = Intern::active()
+                ->where(function ($q) use ($collegeName) {
+                    $q->whereRaw('LOWER(TRIM(college)) = ?', [mb_strtolower($collegeName)])
+                      ->orWhere('college', 'LIKE', '%' . $collegeName . '%');
+                })
                 ->pluck('id')
                 ->toArray();
         }

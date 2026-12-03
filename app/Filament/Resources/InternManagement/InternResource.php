@@ -106,6 +106,12 @@ class InternResource extends Resource
                                         ->placeholder('e.g. 220010116001')
                                         ->maxLength(100),
 
+                                    TextInput::make('subject_code_name')
+                                        ->label('Subject Code & Name (Optional)')
+                                        ->placeholder('e.g. US06SEBIT07 - Internship')
+                                        ->helperText('Overrides college default in progress reports.')
+                                        ->maxLength(255),
+
                                     TextInput::make('university')
                                         ->label('University')
                                         ->maxLength(255),
@@ -130,9 +136,20 @@ class InternResource extends Resource
                                         ->placeholder('e.g. Web Development, AI')
                                         ->maxLength(255),
 
+                                    TextInput::make('internal_guide_name')
+                                        ->label('Internal Guide (College Faculty)')
+                                        ->placeholder('e.g. Prof. Vishal Patel (Optional)')
+                                        ->maxLength(255),
+
+                                    TextInput::make('external_guide_name')
+                                        ->label('External Guide (Company Mentor)')
+                                        ->placeholder('Optional — auto-falls back to Team Mentor')
+                                        ->maxLength(255),
+
                                     Textarea::make('skills')
-                                        ->label('Skills / Competencies')
-                                        ->placeholder('e.g. Laravel, React, Python')
+                                        ->label('Skills & Technologies')
+                                        ->helperText('Used as Tools & Technology in college progress reports.')
+                                        ->placeholder('e.g. Laravel, React, Python, HTML, CSS')
                                         ->rows(3)
                                         ->columnSpanFull(),
                                 ]),

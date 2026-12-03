@@ -69,6 +69,22 @@ class InternTeamResource extends Resource
                             ->label('Project Deliverables & Summary')
                             ->placeholder('Describe objectives, architectural scope, and key deliverables...')
                             ->columnSpanFull(),
+
+                        Forms\Components\FileUpload::make('attachment_path')
+                            ->label('Project Document / Attachment (Optional)')
+                            ->acceptedFileTypes([
+                                'application/pdf',
+                                'application/msword',
+                                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                            ])
+                            ->disk('public')
+                            ->directory('project-teams/documents')
+                            ->openable()
+                            ->downloadable()
+                            ->previewable()
+                            ->maxSize(25600)
+                            ->helperText('Upload project specifications, SRS, or brief document (.pdf, .doc, .docx). Optional.')
+                            ->columnSpanFull(),
                     ]),
 
                 Forms\Components\Section::make('Lead Mentor & Supervision')
@@ -100,13 +116,15 @@ class InternTeamResource extends Resource
                                 name: 'interns',
                                 titleAttribute: 'name',
                                 modifyQueryUsing: function (Builder $query, $record) {
-                                    return $query->where(function ($q) use ($record) {
-                                        $q->whereNull('intern_team_id')
-                                            ->where('is_active', true);
-                                        if ($record) {
-                                            $q->orWhere('intern_team_id', $record->id);
-                                        }
-                                    });
+                                    return $query->where('is_active', true)
+                                        ->where(function ($q) use ($record) {
+                                            $validTeamIds = InternTeam::pluck('id')->toArray();
+                                            $q->whereNull('intern_team_id')
+                                                ->orWhereNotIn('intern_team_id', $validTeamIds);
+                                            if ($record) {
+                                                $q->orWhere('intern_team_id', $record->id);
+                                            }
+                                        });
                                 }
                             )
                             ->getOptionLabelFromRecordUsing(function ($record) {
@@ -119,6 +137,90 @@ class InternTeamResource extends Resource
                             ->required()
                             ->extraAttributes([
                                 'style' => 'position: relative; z-index: 30;',
+                            ]),
+                    ]),
+
+                Forms\Components\Section::make('Intern Modules (Optional)')
+                    ->description('Optionally assign specific modules or deliverables to interns in this team. This is completely optional and can be updated anytime.')
+                    ->visible(fn (string $operation): bool => $operation === 'edit')
+                    ->collapsible()
+                    ->schema([
+                        Forms\Components\Repeater::make('modules')
+                            ->relationship('modules')
+                            ->label('Assigned Modules (Optional)')
+                            ->addActionLabel('+ Assign Module to Intern')
+                            ->collapsible()
+                            ->defaultItems(0)
+                            ->itemLabel(function (array $state): ?string {
+                                if (empty($state['intern_id'])) return null;
+                                $intern = \App\Models\InternManagement\Intern::find($state['intern_id']);
+                                $name = $intern?->name ?? 'Intern';
+                                $module = !empty($state['module_name']) ? $state['module_name'] : 'Module';
+                                return "{$name} — {$module}";
+                            })
+                            ->schema([
+                                Forms\Components\Grid::make(3)->schema([
+                                    Forms\Components\Select::make('intern_id')
+                                        ->label('Team Member / Intern')
+                                        ->options(function (Forms\Get $get, $record, $livewire) {
+                                            $team = ($record instanceof InternTeam) ? $record : ($record?->team ?? ($livewire->record ?? null));
+                                            $selectedInternIds = $get('../../interns');
+
+                                            $query = Intern::where('is_active', true);
+                                            if (!empty($selectedInternIds) && is_array($selectedInternIds)) {
+                                                $query->whereIn('id', $selectedInternIds);
+                                            } elseif ($team instanceof InternTeam) {
+                                                $query->where('intern_team_id', $team->id);
+                                            }
+
+                                            return $query->orderBy('name')
+                                                ->get()
+                                                ->mapWithKeys(function ($i) {
+                                                    $code = $i->intern_code ? " ({$i->intern_code})" : "";
+                                                    return [$i->id => "{$i->name}{$code}"];
+                                                });
+                                        })
+                                        ->searchable()
+                                        ->nullable()
+                                        ->columnSpan(1),
+
+                                    Forms\Components\TextInput::make('module_name')
+                                        ->label('Module / Feature Area (Optional)')
+                                        ->placeholder('e.g. Authentication, Payment Gateway')
+                                        ->nullable()
+                                        ->maxLength(255)
+                                        ->columnSpan(1),
+
+                                    Forms\Components\Select::make('status')
+                                        ->label('Module Status (Optional)')
+                                        ->options(\App\Models\InternManagement\ProjectModule::STATUS_OPTIONS)
+                                        ->default('in_progress')
+                                        ->nullable()
+                                        ->columnSpan(1),
+
+                                    Forms\Components\Textarea::make('description')
+                                        ->label('Module Deliverables / Notes (Optional)')
+                                        ->placeholder('Key deliverables, APIs, pages, or tasks for this intern...')
+                                        ->rows(2)
+                                        ->nullable()
+                                        ->columnSpanFull(),
+
+                                    Forms\Components\FileUpload::make('attachment_path')
+                                        ->label('Module Attachment (Optional)')
+                                        ->acceptedFileTypes([
+                                            'application/pdf',
+                                            'application/msword',
+                                            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                                        ])
+                                        ->disk('public')
+                                        ->directory('project-modules/documents')
+                                        ->openable()
+                                        ->downloadable()
+                                        ->previewable()
+                                        ->maxSize(25600)
+                                        ->helperText('Optional module task or specification file (.pdf, .doc, .docx).')
+                                        ->columnSpanFull(),
+                                ]),
                             ]),
                     ]),
 
@@ -181,6 +283,7 @@ class InternTeamResource extends Resource
                     ->trueLabel('Archived Projects Only')
                     ->falseLabel('Active Projects Only'),
             ])
+            ->recordUrl(fn (InternTeam $record): string => Pages\EditInternTeam::getUrl(['record' => $record]))
             ->actions([])
             ->bulkActions([]);
     }
@@ -195,7 +298,7 @@ class InternTeamResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
-            ->with(['interns', 'batch']); // Pre-loads batch info to avoid extra queries
+            ->with(['interns', 'batch', 'modules.intern']); // Pre-loads batch info to avoid extra queries
     }
 
     public static function getPages(): array

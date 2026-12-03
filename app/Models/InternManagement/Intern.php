@@ -54,6 +54,9 @@ class Intern extends Authenticatable implements FilamentUser
         'cgpa',
         'domain',
         'skills',
+        'internal_guide_name',
+        'external_guide_name',
+        'subject_code_name',
         'joining_date',
         'completion_date',
         'internship_role',
@@ -116,6 +119,11 @@ class Intern extends Authenticatable implements FilamentUser
                 ]);
             }
         });
+    }
+
+    public function setCollegeAttribute($value): void
+    {
+        $this->attributes['college'] = \App\Models\ReportManagement\College::normalizeName($value);
     }
 
     public function getPlainPasswordAttribute(): string
@@ -236,6 +244,30 @@ class Intern extends Authenticatable implements FilamentUser
     {
         // Note: This assumes you added 'team_id' to your interns table
         return $this->belongsTo(InternTeam::class, 'intern_team_id');
+    }
+
+    public function projectModules()
+    {
+        return $this->hasMany(ProjectModule::class, 'intern_id');
+    }
+
+    public function currentProjectModule()
+    {
+        return $this->hasOne(ProjectModule::class, 'intern_id')
+            ->when($this->intern_team_id, fn ($q) => $q->where('intern_team_id', $this->intern_team_id))
+            ->latestOfMany();
+    }
+
+    public function getAssignedModuleAttribute(): ?string
+    {
+        $mods = $this->relationLoaded('projectModules') ? $this->projectModules : $this->projectModules()->get();
+        if ($this->intern_team_id) {
+            $mods = $mods->where('intern_team_id', $this->intern_team_id);
+        }
+        if ($mods->isNotEmpty()) {
+            return $mods->pluck('module_name')->filter()->join(', ');
+        }
+        return null;
     }
 
     public function teammates()

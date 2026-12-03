@@ -941,12 +941,30 @@
                                     </div>
                                 </div>
 
-                                {{-- Option 3: Leave --}}
+                                {{-- Option 3: Late --}}
+                                @php $isLate = $selectedAttendanceStatus === 'late'; @endphp
+                                <div
+                                    wire:click="$set('selectedAttendanceStatus', 'late')"
+                                    style="padding: 14px; border-radius: 12px; cursor: pointer; transition: all 0.15s ease; display: flex; align-items: center; gap: 12px; {{ $isLate ? 'background-color: rgba(245, 158, 11, 0.15); border: 2px solid #fbbf24; box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);' : 'background-color: #171f33; border: 1.5px solid #222a3d;' }}">
+                                    <div style="width: 36px; height: 36px; border-radius: 10px; background-color: {{ $isLate ? '#fbbf24' : '#222a3d' }}; color: {{ $isLate ? '#1c1917' : '#fbbf24' }}; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;">
+                                        ⏰
+                                    </div>
+                                    <div style="min-width: 0;">
+                                        <div style="font-size: 14px; font-weight: 800; color: {{ $isLate ? '#ffffff' : '#dae2fd' }};">
+                                            Late
+                                        </div>
+                                        <div style="font-size: 11px; color: #8e909f; margin-top: 1px;">
+                                            Late arrival
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {{-- Option 4: Leave --}}
                                 @php $isLeave = $selectedAttendanceStatus === 'leave'; @endphp
                                 <div
                                     wire:click="$set('selectedAttendanceStatus', 'leave')"
-                                    style="padding: 14px; border-radius: 12px; cursor: pointer; transition: all 0.15s ease; display: flex; align-items: center; gap: 12px; {{ $isLeave ? 'background-color: rgba(245, 158, 11, 0.15); border: 2px solid #fbbf24; box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);' : 'background-color: #171f33; border: 1.5px solid #222a3d;' }}">
-                                    <div style="width: 36px; height: 36px; border-radius: 10px; background-color: {{ $isLeave ? '#fbbf24' : '#222a3d' }}; color: {{ $isLeave ? '#1c1917' : '#fbbf24' }}; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;">
+                                    style="padding: 14px; border-radius: 12px; cursor: pointer; transition: all 0.15s ease; display: flex; align-items: center; gap: 12px; {{ $isLeave ? 'background-color: rgba(168, 85, 247, 0.15); border: 2px solid #c084fc; box-shadow: 0 0 12px rgba(168, 85, 247, 0.25);' : 'background-color: #171f33; border: 1.5px solid #222a3d;' }}">
+                                    <div style="width: 36px; height: 36px; border-radius: 10px; background-color: {{ $isLeave ? '#c084fc' : '#222a3d' }}; color: {{ $isLeave ? '#ffffff' : '#c084fc' }}; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;">
                                         🌴
                                     </div>
                                     <div style="min-width: 0;">
@@ -959,7 +977,7 @@
                                     </div>
                                 </div>
 
-                                {{-- Option 4: Absent --}}
+                                {{-- Option 5: Absent --}}
                                 @php $isAbsent = $selectedAttendanceStatus === 'absent'; @endphp
                                 <div
                                     wire:click="$set('selectedAttendanceStatus', 'absent')"
@@ -1015,13 +1033,15 @@
                             $btnStyle = match($selectedAttendanceStatus) {
                                 'present'  => 'background: linear-gradient(135deg, #10B981 0%, #059669 100%); box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);',
                                 'wfh'      => 'background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);',
-                                'leave'    => 'background: linear-gradient(135deg, #d97706 0%, #b45309 100%); box-shadow: 0 4px 14px rgba(217, 119, 6, 0.4);',
+                                'late'     => 'background: linear-gradient(135deg, #d97706 0%, #b45309 100%); box-shadow: 0 4px 14px rgba(217, 119, 6, 0.4);',
+                                'leave'    => 'background: linear-gradient(135deg, #9333ea 0%, #7e22ce 100%); box-shadow: 0 4px 14px rgba(147, 51, 234, 0.4);',
                                 'absent'   => 'background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); box-shadow: 0 4px 14px rgba(220, 38, 38, 0.4);',
                                 'unmarked' => 'background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%); box-shadow: 0 4px 14px rgba(220, 38, 38, 0.4);',
                                 default    => 'background: linear-gradient(135deg, #10B981 0%, #059669 100%);',
                             };
                             $labelStatus = match($selectedAttendanceStatus) {
                                 'wfh'      => 'WFH',
+                                'late'     => 'Late',
                                 'unmarked' => 'Unmarked (Undo Record)',
                                 default    => ucfirst($selectedAttendanceStatus),
                             };

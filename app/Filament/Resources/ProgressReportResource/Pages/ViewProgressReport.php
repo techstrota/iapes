@@ -39,6 +39,7 @@ class ViewProgressReport extends ViewRecord
     // PDF Export Modal State
     public bool $showPdfModal = false;
     public string $pdfExportMode = 'single_pdf';
+    public string $pdfSvitMode = 'both';
 
     // Daily Timing, Task & Attendance Quick-Edit Modal State
     public bool $showTimingModal = false;
@@ -903,6 +904,7 @@ class ViewProgressReport extends ViewRecord
     public function openPdfModal(): void
     {
         $this->pdfExportMode = 'single_pdf';
+        $this->pdfSvitMode = $this->record->svit_page_mode ?: 'both';
         $this->showPdfModal = true;
     }
 
@@ -914,9 +916,10 @@ class ViewProgressReport extends ViewRecord
     public function executePdfDownload()
     {
         $mode = $this->pdfExportMode ?: 'single_pdf';
+        $svitMode = $this->record->progress_report_template === 'svit' ? ($this->pdfSvitMode ?: 'both') : null;
         $this->showPdfModal = false;
 
-        return ProgressReportResource::processPdfDownload($this->record, $mode, $this->selectedInternId);
+        return ProgressReportResource::processPdfDownload($this->record, $mode, $this->selectedInternId, $svitMode);
     }
 
     public function updatedShowDailyTasksSection($val): void

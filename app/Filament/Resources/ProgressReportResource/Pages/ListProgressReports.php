@@ -29,6 +29,8 @@ class ListProgressReports extends Page
     public bool $showPdfModal = false;
     public ?int $selectedReportIdForPdf = null;
     public string $pdfExportMode = 'single_pdf';
+    public string $pdfSvitMode = 'both';
+    public bool $isSvitReportForPdf = false;
 
     // Delete Modal State
     public bool $showDeleteModal = false;
@@ -63,8 +65,11 @@ class ListProgressReports extends Page
 
     public function openPdfModal(int $reportId): void
     {
+        $report = ProgressReport::find($reportId);
         $this->selectedReportIdForPdf = $reportId;
         $this->pdfExportMode = 'single_pdf';
+        $this->isSvitReportForPdf = $report?->progress_report_template === 'svit';
+        $this->pdfSvitMode = $report?->svit_page_mode ?: 'both';
         $this->showPdfModal = true;
     }
 
@@ -72,6 +77,7 @@ class ListProgressReports extends Page
     {
         $this->showPdfModal = false;
         $this->selectedReportIdForPdf = null;
+        $this->isSvitReportForPdf = false;
     }
 
     public function executePdfDownload()
@@ -88,9 +94,10 @@ class ListProgressReports extends Page
         }
 
         $mode = $this->pdfExportMode ?: 'single_pdf';
+        $svitMode = $this->isSvitReportForPdf ? ($this->pdfSvitMode ?: 'both') : null;
         $this->showPdfModal = false;
 
-        return ProgressReportResource::processPdfDownload($report, $mode);
+        return ProgressReportResource::processPdfDownload($report, $mode, null, $svitMode);
     }
 
     public function toggleBulkVisibility(int $reportId): void

@@ -1373,6 +1373,20 @@
                     </label>
                 </div>
 
+                @if ($report->progress_report_template === 'svit')
+                    <div style="margin-bottom: 20px; padding: 12px 14px; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 10px;">
+                        <label style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #93c5fd; margin-bottom: 8px;">
+                            SVIT Pages to Include
+                        </label>
+                        <select wire:model.live="pdfSvitMode"
+                                style="width: 100%; background: #0b1326; border: 1px solid #222a3d; border-radius: 8px; padding: 8px 10px; color: #ffffff; font-size: 12.5px; font-weight: 600; outline: none;">
+                            <option value="both">Full Logbook (Page 1 Cover + Daily Logs)</option>
+                            <option value="logs_only">Daily Logs Only (Skip Page 1 Cover — Week 2+)</option>
+                            <option value="cover_only">Cover Page Only (Page 1 Details & Signatures)</option>
+                        </select>
+                    </div>
+                @endif
+
                 <div style="display: flex; align-items: center; justify-content: flex-end; gap: 10px;">
                     <button type="button" wire:click="closePdfModal" style="background: rgba(255, 255, 255, 0.05); color: #cbd5e1; border: 1px solid #334155; padding: 9px 16px; border-radius: 9px; cursor: pointer; font-size: 13px; font-weight: 600;">
                         Cancel

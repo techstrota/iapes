@@ -26,6 +26,7 @@ class AttendanceChart extends ChartWidget
         $labels = $attendanceData->map(fn ($r) => Carbon::parse($r->date)->format('M d'));
         $data   = $attendanceData->map(fn ($r) => match ($r->status) {
             'present' => 1.0,
+            'wfh'     => 1.0,
             'late'    => 0.7,
             'leave'   => 0.4,
             'absent'  => 0.1,

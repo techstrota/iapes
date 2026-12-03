@@ -922,6 +922,126 @@
 
                     {{-- Body: Checkbox Grid --}}
                     <div style="padding: 20px 24px;">
+                        {{-- 1. Target Intern Selection (All vs Specific Interns / Batch / College) --}}
+                        <div style="margin-bottom: 20px; padding: 14px 16px; background: #131b2e; border: 1px solid #222a3d; border-radius: 12px;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <span style="font-size: 16px;">🎯</span>
+                                    <div>
+                                        <div style="font-size: 13px; font-weight: 700; color: #ffffff;">Export Target (Intern Selection)</div>
+                                        <div style="font-size: 11px; color: #8e909f;">Choose whether to download the report for all interns or target specific interns, batch, or college.</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {{-- Radio Selector: All vs Specific --}}
+                            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+                                <label style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: #dae2fd; cursor: pointer; padding: 6px 14px; background: {{ $exportScope === 'all' ? '#1e293b' : 'transparent' }}; border: 1px solid {{ $exportScope === 'all' ? '#3b82f6' : '#222a3d' }}; border-radius: 8px; transition: all 0.15s ease;">
+                                    <input type="radio" wire:model.live="exportScope" value="all" style="accent-color: #3b82f6;" />
+                                    <span>All Interns</span>
+                                </label>
+                                <label style="display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: #dae2fd; cursor: pointer; padding: 6px 14px; background: {{ $exportScope === 'specific' ? '#1e293b' : 'transparent' }}; border: 1px solid {{ $exportScope === 'specific' ? '#3b82f6' : '#222a3d' }}; border-radius: 8px; transition: all 0.15s ease;">
+                                    <input type="radio" wire:model.live="exportScope" value="specific" style="accent-color: #3b82f6;" />
+                                    <span>Specific Selection</span>
+                                </label>
+                            </div>
+
+                            @if ($exportScope === 'specific')
+                                <div style="padding: 12px; background: #0b1326; border: 1px solid #1c2638; border-radius: 10px; display: flex; flex-direction: column; gap: 12px;">
+                                    {{-- Sub-Filter Type Selector --}}
+                                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                        <span style="font-size: 11px; font-weight: 700; color: #8e909f; text-transform: uppercase;">Condition:</span>
+                                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                                            <button type="button" wire:click="$set('exportFilterType', 'interns')"
+                                                    style="padding: 5px 11px; font-size: 11.5px; font-weight: 700; border-radius: 6px; cursor: pointer; border: 1px solid {{ $exportFilterType === 'interns' ? '#3b82f6' : '#222a3d' }}; background: {{ $exportFilterType === 'interns' ? 'rgba(59, 130, 246, 0.2)' : 'transparent' }}; color: {{ $exportFilterType === 'interns' ? '#60a5fa' : '#8e909f' }};">
+                                                👤 Specific Interns
+                                            </button>
+                                            <button type="button" wire:click="$set('exportFilterType', 'batch')"
+                                                    style="padding: 5px 11px; font-size: 11.5px; font-weight: 700; border-radius: 6px; cursor: pointer; border: 1px solid {{ $exportFilterType === 'batch' ? '#3b82f6' : '#222a3d' }}; background: {{ $exportFilterType === 'batch' ? 'rgba(59, 130, 246, 0.2)' : 'transparent' }}; color: {{ $exportFilterType === 'batch' ? '#60a5fa' : '#8e909f' }};">
+                                                🗓️ Batch-wise
+                                            </button>
+                                            <button type="button" wire:click="$set('exportFilterType', 'college')"
+                                                    style="padding: 5px 11px; font-size: 11.5px; font-weight: 700; border-radius: 6px; cursor: pointer; border: 1px solid {{ $exportFilterType === 'college' ? '#3b82f6' : '#222a3d' }}; background: {{ $exportFilterType === 'college' ? 'rgba(59, 130, 246, 0.2)' : 'transparent' }}; color: {{ $exportFilterType === 'college' ? '#60a5fa' : '#8e909f' }};">
+                                                🎓 College-wise
+                                            </button>
+                                            <button type="button" wire:click="$set('exportFilterType', 'team')"
+                                                    style="padding: 5px 11px; font-size: 11.5px; font-weight: 700; border-radius: 6px; cursor: pointer; border: 1px solid {{ $exportFilterType === 'team' ? '#3b82f6' : '#222a3d' }}; background: {{ $exportFilterType === 'team' ? 'rgba(59, 130, 246, 0.2)' : 'transparent' }}; color: {{ $exportFilterType === 'team' ? '#60a5fa' : '#8e909f' }};">
+                                                🚀 Squad-wise
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {{-- Condition A: Specific Interns --}}
+                                    @if ($exportFilterType === 'interns')
+                                        <div>
+                                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+                                                <label style="font-size: 11.5px; color: #8e909f; font-weight: 600;">
+                                                    Pick Interns ({{ count($exportSelectedInternIds) }} Selected):
+                                                </label>
+                                                <div style="display: flex; align-items: center; gap: 8px;">
+                                                    <button type="button" wire:click="selectAllExportInterns" style="font-size: 11px; font-weight: 700; color: #60a5fa; background: transparent; border: none; cursor: pointer;">Select All</button>
+                                                    <span style="color: #475569;">•</span>
+                                                    <button type="button" wire:click="deselectAllExportInterns" style="font-size: 11px; font-weight: 700; color: #8e909f; background: transparent; border: none; cursor: pointer;">Clear</button>
+                                                </div>
+                                            </div>
+                                            <div style="max-height: 150px; overflow-y: auto; padding: 6px; background: #070d18; border: 1px solid #1c2638; border-radius: 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px;">
+                                                @foreach ($this->getExportInternOptions() as $optIntern)
+                                                    <label style="display: flex; align-items: center; gap: 6px; padding: 5px 8px; background: #131b2e; border: 1px solid #1c2638; border-radius: 6px; font-size: 11.5px; color: #dae2fd; cursor: pointer;">
+                                                        <input type="checkbox" wire:model.live="exportSelectedInternIds" value="{{ $optIntern->id }}" style="width: 14px; height: 14px; accent-color: #3b82f6; border-radius: 4px;" />
+                                                        <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ $optIntern->name }} ({{ $optIntern->intern_code }})">
+                                                            {{ $optIntern->name }}
+                                                            @if($optIntern->intern_code)
+                                                                <small style="color: #8e909f;">({{ $optIntern->intern_code }})</small>
+                                                            @endif
+                                                        </span>
+                                                    </label>
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    @endif
+
+                                    {{-- Condition B: Batch-wise --}}
+                                    @if ($exportFilterType === 'batch')
+                                        <div>
+                                            <label style="font-size: 11.5px; color: #8e909f; font-weight: 600; display: block; margin-bottom: 4px;">Choose Batch:</label>
+                                            <select wire:model.live="exportSelectedBatchId" class="exec-input" style="padding: 7px 12px; font-size: 12.5px; width: 100%; cursor: pointer;">
+                                                <option value="">-- All Batches --</option>
+                                                @foreach ($this->getExportBatchOptions() as $b)
+                                                    <option value="{{ $b->id }}">{{ $b->batch_name }} @if($b->batch_timing)({{ $b->batch_timing }})@endif</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    @endif
+
+                                    {{-- Condition C: College-wise --}}
+                                    @if ($exportFilterType === 'college')
+                                        <div>
+                                            <label style="font-size: 11.5px; color: #8e909f; font-weight: 600; display: block; margin-bottom: 4px;">Choose College / Institution:</label>
+                                            <select wire:model.live="exportSelectedCollege" class="exec-input" style="padding: 7px 12px; font-size: 12.5px; width: 100%; cursor: pointer;">
+                                                <option value="">-- All Colleges --</option>
+                                                @foreach ($this->getExportCollegeOptions() as $clg)
+                                                    <option value="{{ $clg }}">{{ $clg }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    @endif
+
+                                    {{-- Condition D: Squad-wise --}}
+                                    @if ($exportFilterType === 'team')
+                                        <div>
+                                            <label style="font-size: 11.5px; color: #8e909f; font-weight: 600; display: block; margin-bottom: 4px;">Choose Project Squad / Team:</label>
+                                            <select wire:model.live="exportSelectedTeamId" class="exec-input" style="padding: 7px 12px; font-size: 12.5px; width: 100%; cursor: pointer;">
+                                                <option value="">-- All Teams --</option>
+                                                @foreach ($this->getExportTeamOptions() as $t)
+                                                    <option value="{{ $t->id }}">{{ $t->team_name }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    @endif
+                                </div>
+                            @endif
+                        </div>
+
                         {{-- Custom Date Selection Filter for Export --}}
                         <div style="margin-bottom: 20px; padding: 14px 16px; background: #131b2e; border: 1px solid #222a3d; border-radius: 12px;">
                             <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
@@ -1022,22 +1142,41 @@
                     </div>
 
                     {{-- Footer --}}
-                    <div style="padding: 16px 24px; border-top: 1px solid #222a3d; background: #0b1326; display: flex; align-items: center; justify-content: flex-end; gap: 10px;">
-                        <button
-                            type="button"
-                            wire:click="closeExportModal"
-                            class="exec-btn-secondary">
-                            Cancel
-                        </button>
-                        <button
-                            type="button"
-                            wire:click="exportCsv"
-                            class="exec-btn-primary">
-                            <svg style="width: 15px; height: 15px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                            </svg>
-                            <span>Download Export</span>
-                        </button>
+                    <div style="padding: 16px 24px; border-top: 1px solid #222a3d; background: #0b1326; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;">
+                        <div style="font-size: 11.5px; color: #8e909f;">
+                            @if ($exportScope === 'specific')
+                                <span style="color: #60a5fa; font-weight: 700;">Target:</span>
+                                @if ($exportFilterType === 'interns')
+                                    {{ count($exportSelectedInternIds) }} specific intern(s)
+                                @elseif ($exportFilterType === 'batch')
+                                    Batch-wise
+                                @elseif ($exportFilterType === 'college')
+                                    {{ $exportSelectedCollege ?: 'College-wise' }}
+                                @elseif ($exportFilterType === 'team')
+                                    Squad-wise
+                                @endif
+                            @else
+                                <span style="color: #4edea3; font-weight: 700;">Target:</span> All Interns
+                            @endif
+                            • {{ count($visibleColumns) }} fields
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <button
+                                type="button"
+                                wire:click="closeExportModal"
+                                class="exec-btn-secondary">
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                wire:click="exportCsv"
+                                class="exec-btn-primary">
+                                <svg style="width: 15px; height: 15px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                </svg>
+                                <span>Download Export</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>

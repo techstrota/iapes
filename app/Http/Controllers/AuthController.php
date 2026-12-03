@@ -172,6 +172,7 @@ class AuthController extends Controller
             'duration'      => 'required',
             'duration_unit' => 'required',
             'skills'        => 'required',
+            'has_laptop'    => 'nullable|string',
             'resume_path'   => 'nullable|file|mimes:pdf|max:2048', 
         ]);
 
@@ -193,7 +194,13 @@ class AuthController extends Controller
         $newNumber = $lastToday ? ((int) substr($lastToday->application_code, -3)) + 1 : 1;
         $applicationCode = $prefix . str_pad($newNumber, 3, '0', STR_PAD_LEFT);
 
-        // 3. CRITICAL CHANGE: Update specifically by ID, not updateOrCreate by Email
+        // 3. Normalize College (Auto Normalize & Canonical Matching)
+        $canonicalCollege = \App\Models\ReportManagement\College::normalizeName($request->college);
+        if (filled($canonicalCollege)) {
+            \App\Models\ReportManagement\College::findOrCreateCanonical($canonicalCollege);
+        }
+
+        // 4. CRITICAL CHANGE: Update specifically by ID, not updateOrCreate by Email
         // This allows multiple rows for the same email (old shortlisted + new applied)
         DB::table('applications')
             ->where('id', $user->id) 
@@ -203,14 +210,15 @@ class AuthController extends Controller
                 'verification_token' => null, // Clear the used verification token
                 'name'               => $request->name,
                 'phone'              => $request->phone,
-                'college'            => $request->college,
+                'college'            => $canonicalCollege ?: $request->college,
                 'degree'             => $request->degree,
                 'year'               => $request->year,
-                'cgpa'               => $request->cgpa,
+                'cgpa'               => is_numeric(str_replace('%', '', (string) $request->cgpa)) ? (float) str_replace('%', '', (string) $request->cgpa) : $request->cgpa,
                 'domain'             => $request->domain,
                 'duration'           => $request->duration,
                 'duration_unit'      => $request->duration_unit,
                 'skills'             => $request->skills,
+                'has_laptop'         => $request->has_laptop ?? $request->hasLaptop ?? null,
                 'resume_path'        => $resumePath,
                 'updated_at'         => now(),
             ]);

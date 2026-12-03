@@ -11,7 +11,9 @@
     $statusMap = [
         'present'   => ['bg' => 'rgba(16, 185, 129, 0.12)', 'text' => '#34d399', 'dot' => '#34d399', 'border' => 'rgba(16, 185, 129, 0.4)', 'label' => 'Present'],
         'wfh'       => ['bg' => 'rgba(59, 130, 246, 0.12)', 'text' => '#60a5fa', 'dot' => '#60a5fa', 'border' => 'rgba(59, 130, 246, 0.4)', 'label' => 'WFH'],
+        'late'      => ['bg' => 'rgba(245, 158, 11, 0.12)', 'text' => '#fbbf24', 'dot' => '#fbbf24', 'border' => 'rgba(245, 158, 11, 0.4)', 'label' => 'Late'],
         'leave'     => ['bg' => 'rgba(168, 85, 247, 0.12)', 'text' => '#c084fc', 'dot' => '#c084fc', 'border' => 'rgba(168, 85, 247, 0.4)', 'label' => 'Leave'],
+        'holiday'   => ['bg' => 'rgba(147, 51, 234, 0.12)', 'text' => '#d8b4fe', 'dot' => '#d8b4fe', 'border' => 'rgba(147, 51, 234, 0.4)', 'label' => 'Holiday'],
         'absent'    => ['bg' => 'rgba(239, 68, 68, 0.12)', 'text' => '#f87171', 'dot' => '#f87171', 'border' => 'rgba(239, 68, 68, 0.4)', 'label' => 'Absent'],
         'unmarked'  => ['bg' => 'rgba(148, 163, 184, 0.12)', 'text' => '#94a3b8', 'dot' => '#94a3b8', 'border' => 'rgba(148, 163, 184, 0.3)', 'label' => 'Unmarked'],
         'week-off'  => ['bg' => 'rgba(139, 92, 246, 0.12)', 'text' => '#a78bfa', 'dot' => '#a78bfa', 'border' => 'rgba(139, 92, 246, 0.3)', 'label' => 'Week-Off'],
@@ -21,7 +23,7 @@
 
     // Attendance stats
     $totDays = \App\Models\Attendance::where('intern_id', $record->id)->count();
-    $presDays = \App\Models\Attendance::where('intern_id', $record->id)->whereIn('status', ['present', 'wfh'])->count();
+    $presDays = \App\Models\Attendance::where('intern_id', $record->id)->whereIn('status', ['present', 'wfh', 'late'])->count();
     $attRate = $totDays > 0 ? round(($presDays / $totDays) * 100) : 0;
     $attRateString = "{$attRate}% ({$presDays}/{$totDays}d)";
 
@@ -45,7 +47,7 @@
 
     // Project & Grade
     $projectDisplay = $record->team?->team_name ?: ($record->project_name ?: 'Project not assigned');
-    $mentorName = $record->team?->mentor_name ?: 'Mentor not assigned';
+    $mentorName = $record->external_guide_name ?: ($record->team?->mentor_name ?: 'Mentor not assigned');
     $grade = $record->completionCertificate?->grade ?: ($record->completionLetter?->grade ?: ($record->grade ?: '—'));
 
     // Batch
@@ -305,6 +307,13 @@
                             <span>🚀</span>
                             <span>Project: {{ $projectDisplay }}</span>
                         </div>
+
+                        @if ($record->assigned_module)
+                            <div style="background-color: rgba(14, 165, 233, 0.12); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.4); font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 5px;">
+                                <span>🧩</span>
+                                <span>Module: {{ $record->assigned_module }}</span>
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -908,6 +917,34 @@
                         {{ $record->cgpa ? $record->cgpa : ($record->application?->cgpa ? $record->application->cgpa : 'Not Recorded') }}
                     </div>
                 </div>
+
+                <div style="background-color: #090e1c; border: 1px solid #222a3d; border-radius: 12px; padding: 14px 18px;">
+                    <div style="font-size: 11px; font-weight: 700; color: #8e909f; text-transform: uppercase;">Roll No</div>
+                    <div style="font-size: 15px; font-weight: 700; color: #dae2fd; margin-top: 4px;">
+                        {{ $record->roll_no ?: 'Not Provided' }}
+                    </div>
+                </div>
+
+                <div style="background-color: #090e1c; border: 1px solid #222a3d; border-radius: 12px; padding: 14px 18px;">
+                    <div style="font-size: 11px; font-weight: 700; color: #8e909f; text-transform: uppercase;">Subject Code & Name</div>
+                    <div style="font-size: 15px; font-weight: 700; color: {{ filled($record->subject_code_name) ? '#60a5fa' : '#64748b' }}; margin-top: 4px;">
+                        {{ $record->subject_code_name ?: 'College Default' }}
+                    </div>
+                </div>
+
+                <div style="background-color: #090e1c; border: 1px solid #222a3d; border-radius: 12px; padding: 14px 18px;">
+                    <div style="font-size: 11px; font-weight: 700; color: #8e909f; text-transform: uppercase;">Internal Guide (College Faculty)</div>
+                    <div style="font-size: 15px; font-weight: 700; color: {{ filled($record->internal_guide_name) ? '#d8b4fe' : '#64748b' }}; margin-top: 4px;">
+                        {{ $record->internal_guide_name ?: 'Not Provided' }}
+                    </div>
+                </div>
+
+                <div style="background-color: #090e1c; border: 1px solid #222a3d; border-radius: 12px; padding: 14px 18px;">
+                    <div style="font-size: 11px; font-weight: 700; color: #8e909f; text-transform: uppercase;">External Guide (Company Mentor)</div>
+                    <div style="font-size: 15px; font-weight: 700; color: #93c5fd; margin-top: 4px;">
+                        {{ $record->external_guide_name ?: ($record->team?->mentor_name ?: 'Not Assigned') }}
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -1426,13 +1463,52 @@
         {{-- Project Description & Summary --}}
         @php
             $projDesc = $record->team?->project_description ?: $record->project_description;
+            $currentModule = $record->currentProjectModule;
         @endphp
-        @if (filled($projDesc))
-            <div style="background-color: #131b2e; border: 1.5px solid #222a3d; border-radius: 16px; padding: 22px; box-shadow: 0 4px 20px rgba(0,0,0,0.25); display: flex; flex-direction: column; gap: 12px;">
-                <span style="font-size: 14px; font-weight: 700; color: #ffffff;">Project Description & Overview</span>
-                <div style="background-color: #090e1c; border: 1px solid #222a3d; border-radius: 12px; padding: 16px; font-size: 13.5px; color: #dae2fd; line-height: 1.6;">
-                    {!! $projDesc !!}
+        @if (filled($projDesc) || $currentModule)
+            <div style="background-color: #131b2e; border: 1.5px solid #222a3d; border-radius: 16px; padding: 22px; box-shadow: 0 4px 20px rgba(0,0,0,0.25); display: flex; flex-direction: column; gap: 14px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                    <span style="font-size: 14px; font-weight: 700; color: #ffffff; display: flex; align-items: center; gap: 8px;">
+                        <span>🚀</span>
+                        <span>Project Overview & Assigned Module</span>
+                    </span>
+                    @if ($currentModule)
+                        <span style="font-size: 11px; font-weight: 700; color: #38bdf8; background: rgba(14, 165, 233, 0.12); border: 1px solid rgba(14, 165, 233, 0.35); padding: 3px 10px; border-radius: 9999px;">
+                            🧩 Assigned Module: {{ $currentModule->module_name }}
+                        </span>
+                    @endif
                 </div>
+
+                @if ($currentModule)
+                    <div style="background-color: #0b1326; border: 1px solid #1c2638; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                            <div style="font-size: 13.5px; font-weight: 700; color: #93c5fd;">
+                                {{ $currentModule->module_name }}
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 6px;">
+                                @if ($currentModule->role)
+                                    <span style="font-size: 10.5px; font-weight: 700; color: #c084fc; background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.3); padding: 2px 8px; border-radius: 6px;">
+                                        {{ $currentModule->role }}
+                                    </span>
+                                @endif
+                                <span style="font-size: 10.5px; font-weight: 700; color: #34d399; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); padding: 2px 8px; border-radius: 6px; text-transform: capitalize;">
+                                    {{ $currentModule->status ?? 'in_progress' }}
+                                </span>
+                            </div>
+                        </div>
+                        @if ($currentModule->description)
+                            <div style="font-size: 12.5px; color: #8e909f; line-height: 1.5;">
+                                {{ $currentModule->description }}
+                            </div>
+                        @endif
+                    </div>
+                @endif
+
+                @if (filled($projDesc))
+                    <div style="background-color: #090e1c; border: 1px solid #222a3d; border-radius: 12px; padding: 16px; font-size: 13.5px; color: #dae2fd; line-height: 1.6;">
+                        {!! $projDesc !!}
+                    </div>
+                @endif
             </div>
         @endif
 

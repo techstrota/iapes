@@ -232,10 +232,12 @@ class ListAttendances extends ListRecords
 
         $totalDays   = (clone $query)->count();
         $presentDays = (clone $query)->where('status', 'present')->count();
+        $wfhDays     = (clone $query)->where('status', 'wfh')->count();
+        $lateDays    = (clone $query)->where('status', 'late')->count();
         $leaveDays   = (clone $query)->where('status', 'leave')->count();
         $absentDays  = (clone $query)->where('status', 'absent')->count();
 
-        $attendedDays = $presentDays;
+        $attendedDays = $presentDays + $wfhDays + $lateDays;
         $attendanceRate = $totalDays > 0 ? round(($attendedDays / $totalDays) * 100, 1) : 100;
 
         $todayRecord = (clone $query)->whereDate('date', Carbon::today())->first();
@@ -244,6 +246,8 @@ class ListAttendances extends ListRecords
         return [
             'total_days'      => $totalDays,
             'present_days'    => $presentDays,
+            'wfh_days'        => $wfhDays,
+            'late_days'       => $lateDays,
             'leave_days'      => $leaveDays,
             'absent_days'     => $absentDays,
             'attended_days'   => $attendedDays,
@@ -278,10 +282,14 @@ class ListAttendances extends ListRecords
             $rawDate = $att->date;
             $dateKey = $rawDate instanceof \DateTimeInterface ? $rawDate->format('Y-m-d') : (string)$rawDate;
             $attendanceMap[$dateKey] = [
-                'id' => $att->id,
-                'status' => $att->status,
-                'note' => $att->note,
-                'created_at' => $att->created_at,
+                'id'                      => $att->id,
+                'status'                  => $att->status,
+                'note'                    => $att->note,
+                'start_time'              => $att->start_time,
+                'end_time'                => $att->end_time,
+                'late_minutes'            => $att->late_minutes,
+                'formatted_late_duration' => $att->formatted_late_duration,
+                'created_at'              => $att->created_at,
             ];
         }
 
@@ -340,11 +348,13 @@ class ListAttendances extends ListRecords
             ->whereBetween('date', [$startOfMonth->toDateString(), $endOfMonth->toDateString()]);
 
         $monthPresent = (clone $monthQuery)->where('status', 'present')->count();
+        $monthWfh     = (clone $monthQuery)->where('status', 'wfh')->count();
+        $monthLate    = (clone $monthQuery)->where('status', 'late')->count();
         $monthLeave   = (clone $monthQuery)->where('status', 'leave')->count();
         $monthAbsent  = (clone $monthQuery)->where('status', 'absent')->count();
         $monthHoliday = (clone $monthQuery)->where('status', 'holiday')->count();
 
-        $monthAttended = $monthPresent;
+        $monthAttended = $monthPresent + $monthWfh + $monthLate;
         $monthTotalMarked = $monthAttended + $monthLeave + $monthAbsent;
         $monthCompliance = $monthTotalMarked > 0 ? round(($monthAttended / $monthTotalMarked) * 100, 1) : 100.0;
 
@@ -356,14 +366,18 @@ class ListAttendances extends ListRecords
             $selAtt = $attendanceMap[$selDateStr] ?? null;
             $isSelHoliday = ($selAtt['status'] ?? null) === 'holiday' || Attendance::whereDate('date', $selDateStr)->where('status', 'holiday')->exists();
             $selectedDayInfo = [
-                'date'      => $selDateStr,
-                'formatted' => $selCarbon->format('l, d F Y'),
-                'isToday'   => $selCarbon->isToday(),
-                'isWeekend' => $selCarbon->isSunday(),
-                'isHoliday' => $isSelHoliday,
-                'status'    => $selAtt['status'] ?? ($isSelHoliday ? 'holiday' : ($selCarbon->isSunday() ? 'weekend' : ($selCarbon->isPast() && !$selCarbon->isToday() ? 'unmarked' : 'future'))),
-                'note'      => $selAtt['note'] ?? null,
-                'logbook'   => $logbookMap[$selDateStr] ?? null,
+                'date'                    => $selDateStr,
+                'formatted'               => $selCarbon->format('l, d F Y'),
+                'isToday'                 => $selCarbon->isToday(),
+                'isWeekend'               => $selCarbon->isSunday(),
+                'isHoliday'               => $isSelHoliday,
+                'status'                  => $selAtt['status'] ?? ($isSelHoliday ? 'holiday' : ($selCarbon->isSunday() ? 'weekend' : ($selCarbon->isPast() && !$selCarbon->isToday() ? 'unmarked' : 'future'))),
+                'note'                    => $selAtt['note'] ?? null,
+                'start_time'              => $selAtt['start_time'] ?? null,
+                'end_time'                => $selAtt['end_time'] ?? null,
+                'late_minutes'            => $selAtt['late_minutes'] ?? null,
+                'formatted_late_duration' => $selAtt['formatted_late_duration'] ?? null,
+                'logbook'                 => $logbookMap[$selDateStr] ?? null,
             ];
         }
 

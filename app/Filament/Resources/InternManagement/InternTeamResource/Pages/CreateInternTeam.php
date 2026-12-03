@@ -21,7 +21,6 @@ class CreateInternTeam extends CreateRecord
         $internIds = $this->data['interns'] ?? [];
 
         if (!empty($internIds)) {
-            // Change 'team_id' to 'intern_team_id'
             \App\Models\InternManagement\Intern::whereIn('id', $internIds)
                 ->update(['intern_team_id' => $this->record->id]);
         }

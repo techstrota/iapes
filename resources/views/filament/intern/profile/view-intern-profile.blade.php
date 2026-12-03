@@ -6,12 +6,14 @@
     $role = $record->internship_role ?: ($record->offerletter?->internship_role ?? $record->application?->domain ?? $record->domain ?? 'Intern');
     $institution = $record->university ?: ($record->college ?: ($record->offerletter?->university ?? $record->offerletter?->college ?? $record->application?->college ?? 'Institution Not Recorded'));
 
-    // Status mapping for today's live attendance - strictly NO late marks
+    // Status mapping for today's live attendance
     $status = $record->today_status;
     $statusMap = [
         'present'   => ['bg' => 'rgba(16, 185, 129, 0.12)', 'text' => '#34d399', 'dot' => '#34d399', 'border' => 'rgba(16, 185, 129, 0.4)', 'label' => 'Present'],
         'wfh'       => ['bg' => 'rgba(59, 130, 246, 0.12)', 'text' => '#60a5fa', 'dot' => '#60a5fa', 'border' => 'rgba(59, 130, 246, 0.4)', 'label' => 'WFH'],
+        'late'      => ['bg' => 'rgba(245, 158, 11, 0.12)', 'text' => '#fbbf24', 'dot' => '#fbbf24', 'border' => 'rgba(245, 158, 11, 0.4)', 'label' => 'Late'],
         'leave'     => ['bg' => 'rgba(168, 85, 247, 0.12)', 'text' => '#c084fc', 'dot' => '#c084fc', 'border' => 'rgba(168, 85, 247, 0.4)', 'label' => 'Leave'],
+        'holiday'   => ['bg' => 'rgba(147, 51, 234, 0.12)', 'text' => '#d8b4fe', 'dot' => '#d8b4fe', 'border' => 'rgba(147, 51, 234, 0.4)', 'label' => 'Holiday'],
         'absent'    => ['bg' => 'rgba(239, 68, 68, 0.12)', 'text' => '#f87171', 'dot' => '#f87171', 'border' => 'rgba(239, 68, 68, 0.4)', 'label' => 'Absent'],
         'unmarked'  => ['bg' => 'rgba(148, 163, 184, 0.12)', 'text' => '#94a3b8', 'dot' => '#94a3b8', 'border' => 'rgba(148, 163, 184, 0.3)', 'label' => 'Unmarked'],
         'week-off'  => ['bg' => 'rgba(139, 92, 246, 0.12)', 'text' => '#a78bfa', 'dot' => '#a78bfa', 'border' => 'rgba(139, 92, 246, 0.3)', 'label' => 'Week-Off'],
@@ -21,7 +23,7 @@
 
     // Attendance stats
     $totDays = \App\Models\Attendance::where('intern_id', $record->id)->count();
-    $presDays = \App\Models\Attendance::where('intern_id', $record->id)->whereIn('status', ['present', 'wfh'])->count();
+    $presDays = \App\Models\Attendance::where('intern_id', $record->id)->whereIn('status', ['present', 'wfh', 'late'])->count();
     $attRate = $totDays > 0 ? round(($presDays / $totDays) * 100) : 0;
 
     // Task stats
@@ -355,6 +357,13 @@
                             <span>🚀</span>
                             <span>Project: {{ $projectDisplay }}</span>
                         </div>
+
+                        @if ($record->assigned_module)
+                            <div style="background-color: rgba(14, 165, 233, 0.12); color: #38bdf8; border: 1px solid rgba(14, 165, 233, 0.4); font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 5px;">
+                                <span>🧩</span>
+                                <span>Module: {{ $record->assigned_module }}</span>
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -544,7 +553,7 @@
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
                 </svg>
                 <span>Official Documents</span>
-                @if ($hasCert || $hasLetter || filled($record->offer_letter_id) || $hasProgressReport)
+                @if ($hasCert || $hasLetter || filled($record->offer_letter_id) || $hasProgressReport || ($record->team && filled($record->team->attachment_path)))
                     <span style="width: 7px; height: 7px; border-radius: 50%; background-color: #4edea3; box-shadow: 0 0 6px #4edea3;"></span>
                 @endif
             </button>
@@ -847,6 +856,13 @@
                 </div>
 
                 <div style="background-color: #090e1c; border: 1px solid #222a3d; border-radius: 12px; padding: 14px 18px;">
+                    <div style="font-size: 11px; font-weight: 700; color: #8e909f; text-transform: uppercase;">Subject Code & Name</div>
+                    <div style="font-size: 15px; font-weight: 700; color: {{ filled($record->subject_code_name) ? '#60a5fa' : '#64748b' }}; margin-top: 4px;">
+                        {{ $record->subject_code_name ?: 'College Default' }}
+                    </div>
+                </div>
+
+                <div style="background-color: #090e1c; border: 1px solid #222a3d; border-radius: 12px; padding: 14px 18px;">
                     <div style="font-size: 11px; font-weight: 700; color: #8e909f; text-transform: uppercase;">Affiliated University</div>
                     <div style="font-size: 15px; font-weight: 700; color: #dae2fd; margin-top: 4px;">
                         {{ $record->university ?: ($record->offerletter?->university ?? $record->college ?? 'Not Specified') }}
@@ -857,6 +873,20 @@
                     <div style="font-size: 11px; font-weight: 700; color: #8e909f; text-transform: uppercase;">CGPA / Percentage</div>
                     <div style="font-size: 15px; font-weight: 700; color: #4edea3; margin-top: 4px;">
                         {{ $record->cgpa ? $record->cgpa : ($record->application?->cgpa ? $record->application->cgpa : 'Not Recorded') }}
+                    </div>
+                </div>
+
+                <div style="background-color: #090e1c; border: 1px solid #222a3d; border-radius: 12px; padding: 14px 18px;">
+                    <div style="font-size: 11px; font-weight: 700; color: #8e909f; text-transform: uppercase;">Internal Guide (College Faculty)</div>
+                    <div style="font-size: 15px; font-weight: 700; color: {{ filled($record->internal_guide_name) ? '#d8b4fe' : '#64748b' }}; margin-top: 4px;">
+                        {{ $record->internal_guide_name ?: 'Not Provided' }}
+                    </div>
+                </div>
+
+                <div style="background-color: #090e1c; border: 1px solid #222a3d; border-radius: 12px; padding: 14px 18px;">
+                    <div style="font-size: 11px; font-weight: 700; color: #8e909f; text-transform: uppercase;">External Guide (Company Mentor)</div>
+                    <div style="font-size: 15px; font-weight: 700; color: #93c5fd; margin-top: 4px;">
+                        {{ $record->external_guide_name ?: ($record->team?->mentor_name ?: 'Not Assigned') }}
                     </div>
                 </div>
             </div>
@@ -959,7 +989,8 @@
                 'dot' => '#818cf8',
             ];
 
-            $leadMentorName = $team?->mentor_name ?: ($mentorName !== 'Mentor not assigned' ? $mentorName : 'Lead Mentor Not Assigned');
+            $leadMentorName = $record->external_guide_name ?: ($team?->mentor_name ?: ($mentorName !== 'Mentor not assigned' ? $mentorName : 'Lead Mentor Not Assigned'));
+            $internalGuideName = $record->internal_guide_name ?: 'Not Provided';
             $leadMentorTitle = $team?->mentor_title ?: 'Internship Technical Supervisor';
             $squadBadge = $team?->squad_badge ?: ($teammates->count() > 0 ? 'Squad (' . ($teammates->count() + 1) . ' Interns)' : 'Solo Contributor');
             $cohortCycle = $team?->cohort_archive_name ?: ($batchDisplay !== 'Not Assigned' ? $batchDisplay : 'General');
@@ -987,7 +1018,11 @@
                             <span>•</span>
                             <span>Batch: <strong style="color: #cbd5e1;">{{ $cohortCycle }}</strong></span>
                             <span>•</span>
-                            <span>Mentor: <strong style="color: #d8b4fe;">{{ $leadMentorName }}</strong></span>
+                            <span>External Guide: <strong style="color: #d8b4fe;">{{ $leadMentorName }}</strong></span>
+                            @if (filled($record->internal_guide_name))
+                                <span>•</span>
+                                <span>Internal Guide: <strong style="color: #4edea3;">{{ $record->internal_guide_name }}</strong></span>
+                            @endif
                         </div>
                     </div>
                 </div>
@@ -1073,6 +1108,104 @@
             </div> -->
 
             {{-- ── 2. PROJECT SCOPE & DELIVERABLES ── --}}
+            @php
+                $myModule = $record->currentProjectModule;
+            @endphp
+            @if ($myModule)
+                <div style="background-color: #0b1326; border: 1.5px solid #1c2638; border-radius: 12px; padding: 16px 20px; display: flex; flex-direction: column; gap: 8px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span style="font-size: 14px;">🧩</span>
+                            <span style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #38bdf8;">Your Assigned Module</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            @if ($myModule->role)
+                                <span style="font-size: 10.5px; font-weight: 700; color: #c084fc; background: rgba(168, 85, 247, 0.12); border: 1px solid rgba(168, 85, 247, 0.3); padding: 2px 8px; border-radius: 6px;">
+                                    {{ $myModule->role }}
+                                </span>
+                            @endif
+                            <span style="font-size: 10.5px; font-weight: 700; color: #34d399; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); padding: 2px 8px; border-radius: 6px; text-transform: capitalize;">
+                                {{ $myModule->status ?? 'in_progress' }}
+                            </span>
+                        </div>
+                    </div>
+                    <div style="font-size: 15px; font-weight: 800; color: #ffffff;">
+                        {{ $myModule->module_name }}
+                    </div>
+                    @if ($myModule->description)
+                        <div style="font-size: 12.5px; color: #8e909f; line-height: 1.5;">
+                            {{ $myModule->description }}
+                        </div>
+                    @endif
+                    @if (filled($myModule->attachment_path))
+                        @php
+                            $mExt = strtolower(pathinfo($myModule->attachment_path, PATHINFO_EXTENSION));
+                            $mIsPdf = $mExt === 'pdf';
+                            $mIsWord = in_array($mExt, ['doc', 'docx']);
+                        @endphp
+                        <div style="margin-top: 4px; display: flex; align-items: center; gap: 8px;">
+                            <a href="{{ asset('storage/' . $myModule->attachment_path) }}" target="_blank" download
+                               style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.35); border-radius: 8px; color: #d8b4fe; font-size: 11.5px; font-weight: 700; text-decoration: none; transition: all 0.15s ease;"
+                               onmouseover="this.style.background='rgba(168, 85, 247, 0.25)';"
+                               onmouseout="this.style.background='rgba(168, 85, 247, 0.15)';">
+                                <svg style="width: 13px; height: 13px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                </svg>
+                                <span>Download Module Spec ({{ strtoupper($mExt) }})</span>
+                            </a>
+                        </div>
+                    @endif
+                </div>
+            @endif
+
+            {{-- Attached Project Specification Document --}}
+            @if($team && filled($team->attachment_path))
+                @php
+                    $tDoc = $team->attachment_path;
+                    $tExt = strtolower(pathinfo($tDoc, PATHINFO_EXTENSION));
+                    $tIsPdf = $tExt === 'pdf';
+                    $tIsWord = in_array($tExt, ['doc', 'docx']);
+                    $tFileLabel = $tIsPdf ? 'Adobe PDF Document' : ($tIsWord ? 'Microsoft Word Document' : strtoupper($tExt) . ' Document');
+                @endphp
+                <div style="background: linear-gradient(135deg, rgba(30, 64, 175, 0.15) 0%, rgba(59, 130, 246, 0.08) 100%); border: 1.5px solid rgba(59, 130, 246, 0.35); border-radius: 12px; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
+                    <div style="display: flex; align-items: center; gap: 12px; min-width: 220px;">
+                        <div style="width: 42px; height: 42px; border-radius: 10px; background: {{ $tIsPdf ? 'rgba(239, 68, 68, 0.15)' : 'rgba(59, 130, 246, 0.15)' }}; color: {{ $tIsPdf ? '#f87171' : '#60a5fa' }}; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; border: 1px solid {{ $tIsPdf ? 'rgba(239, 68, 68, 0.3)' : 'rgba(59, 130, 246, 0.3)' }}; flex-shrink: 0;">
+                            {{ $tIsPdf ? 'PDF' : ($tIsWord ? 'DOC' : 'FILE') }}
+                        </div>
+                        <div>
+                            <div style="font-size: 14px; font-weight: 700; color: #ffffff; display: flex; align-items: center; gap: 8px;">
+                                <span>Project Brief & Specifications</span>
+                                <span style="font-size: 10.5px; font-weight: 700; background: rgba(59, 130, 246, 0.2); color: #93c5fd; padding: 1px 7px; border-radius: 9999px; border: 1px solid rgba(59, 130, 246, 0.3);">Official Attachment</span>
+                            </div>
+                            <div style="font-size: 12px; color: #8e909f; margin-top: 2px;">
+                                {{ $tFileLabel }} • Reference document for project specifications, sprint requirements, and architecture.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <a href="{{ asset('storage/' . $tDoc) }}" target="_blank"
+                           style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; background-color: #171f33; border: 1px solid #222a3d; border-radius: 8px; color: #dae2fd; font-size: 12.5px; font-weight: 600; text-decoration: none; transition: all 0.15s ease;"
+                           onmouseover="this.style.borderColor='#3b82f6'; this.style.color='#ffffff';"
+                           onmouseout="this.style.borderColor='#222a3d'; this.style.color='#dae2fd';">
+                            <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            </svg>
+                            <span>Preview ↗</span>
+                        </a>
+
+                        <a href="{{ asset('storage/' . $tDoc) }}" target="_blank" download
+                           style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%); color: #ffffff; border-radius: 8px; font-size: 12.5px; font-weight: 700; text-decoration: none; box-shadow: 0 2px 10px rgba(59, 130, 246, 0.4); transition: all 0.15s ease;">
+                            <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                            </svg>
+                            <span>Download Document</span>
+                        </a>
+                    </div>
+                </div>
+            @endif
+
             <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 4px;">
                 <div style="display: flex; align-items: center; justify-content: space-between;">
                     <div style="font-size: 12px; font-weight: 700; color: #b8c4ff; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; gap: 6px;">
@@ -1146,6 +1279,11 @@
                             <div style="font-size: 12px; color: #60a5fa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px;">
                                 {{ $role }}
                             </div>
+                            @if ($record->assigned_module)
+                                <div style="font-size: 11px; color: #38bdf8; font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                    🧩 {{ $record->assigned_module }}
+                                </div>
+                            @endif
                             @if($institution && $institution !== 'Institution Not Recorded')
                                 <div style="font-size: 11px; color: #8e909f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px;">
                                     {{ $institution }}
@@ -1185,6 +1323,11 @@
                                 <div style="font-size: 12px; color: #60a5fa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px;">
                                     {{ $tmRole }}
                                 </div>
+                                @if ($teammate->assigned_module)
+                                    <div style="font-size: 11px; color: #38bdf8; font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                        🧩 {{ $teammate->assigned_module }}
+                                    </div>
+                                @endif
                                 @if(filled($tmInst))
                                     <div style="font-size: 11px; color: #8e909f; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px;">
                                         {{ $tmInst }}
@@ -1421,6 +1564,54 @@
                 @endif
             </div>
 
+            {{-- Document 5: Project Specification / Brief --}}
+            @if ($team && filled($team->attachment_path))
+                @php
+                    $tDoc = $team->attachment_path;
+                    $tExt = strtolower(pathinfo($tDoc, PATHINFO_EXTENSION));
+                    $tIsPdf = $tExt === 'pdf';
+                    $tIsWord = in_array($tExt, ['doc', 'docx']);
+                    $tFileLabel = $tIsPdf ? 'Adobe PDF Document' : ($tIsWord ? 'Microsoft Word Document' : strtoupper($tExt) . ' Document');
+                @endphp
+                <div style="background-color: #131b2e; border: 1.5px solid rgba(59, 130, 246, 0.4); border-radius: 16px; padding: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.25); display: flex; flex-direction: column; gap: 14px;">
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span style="font-size: 20px;">📋</span>
+                            <span style="font-size: 14px; font-weight: 700; color: #93c5fd; text-transform: uppercase; letter-spacing: 0.05em;">Project Specification</span>
+                        </div>
+
+                        <span style="font-size: 11px; font-weight: 700; color: #60a5fa; background-color: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.3); padding: 3px 10px; border-radius: 9999px;">
+                            Attached File
+                        </span>
+                    </div>
+
+                    <div style="background-color: #090e1c; border: 1px solid #222a3d; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; font-size: 13px;">
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: #8e909f;">Assigned Project:</span>
+                            <span style="font-weight: 700; color: #ffffff;">{{ $projectTitle }}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: #8e909f;">Format:</span>
+                            <span style="font-family: ui-monospace, monospace; font-weight: 700; color: {{ $tIsPdf ? '#f87171' : '#60a5fa' }};">{{ strtoupper($tExt) }} Document</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between;">
+                            <span style="color: #8e909f;">Track / Domain:</span>
+                            <span style="color: #dae2fd;">{{ $projectTrack }}</span>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 8px; margin-top: auto;">
+                        <a href="{{ asset('storage/' . $tDoc) }}" target="_blank"
+                           style="flex: 1; text-align: center; font-size: 12px; font-weight: 700; color: #dae2fd; background-color: #171f33; border: 1px solid #222a3d; padding: 8px 10px; border-radius: 8px; text-decoration: none; transition: all 0.15s ease;">
+                            👁️ View ↗
+                        </a>
+                        <a href="{{ asset('storage/' . $tDoc) }}" target="_blank" download
+                           style="flex: 1; text-align: center; font-size: 12px; font-weight: 700; color: #ffffff; background-color: #1d4ed8; border: 1px solid #3b82f6; padding: 8px 10px; border-radius: 8px; text-decoration: none; box-shadow: 0 2px 6px rgba(30, 64, 175, 0.4); transition: all 0.15s ease;">
+                            ⬇ Download
+                        </a>
+                    </div>
+                </div>
+            @endif
         </div>
 
         {{-- ── 5. Weekly & Periodic Progress Reports Repository (No Marks - Only Date & Download PDF) ── --}}
@@ -1497,7 +1688,15 @@
                             </div>
 
                             {{-- Right: Direct Download Button --}}
-                            <div>
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                @if ($report?->progress_report_template === 'svit')
+                                    <a href="{{ route('intern.progress_report.download', ['id' => $report->id, 'svit_mode' => 'cover_only']) }}"
+                                       target="_blank"
+                                       style="display: inline-flex; align-items: center; gap: 6px; background: rgba(59, 130, 246, 0.14); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.35); padding: 9px 14px; border-radius: 9px; font-size: 12px; font-weight: 700; text-decoration: none; transition: all 0.15s ease;"
+                                       title="Download Page 1 Cover & Guide Signatures Sheet (Print Once)">
+                                        <span>📄 Cover Page</span>
+                                    </a>
+                                @endif
                                 <a href="{{ route('intern.progress_report.download', ['id' => $report->id]) }}"
                                    target="_blank"
                                    style="display: inline-flex; align-items: center; gap: 7px; background: linear-gradient(135deg, #059669 0%, #10b981 100%); color: #ffffff; padding: 9px 18px; border-radius: 9px; font-size: 12.5px; font-weight: 700; text-decoration: none; box-shadow: 0 2px 10px rgba(16, 185, 129, 0.35); transition: transform 0.15s ease;"
@@ -1506,7 +1705,7 @@
                                     <svg style="width: 15px; height: 15px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                     </svg>
-                                    <span>Download PDF</span>
+                                    <span>{{ $report?->progress_report_template === 'svit' && ($report?->svit_page_mode === 'logs_only') ? 'Download Daily Logs PDF' : 'Download PDF' }}</span>
                                 </a>
                             </div>
                         </div>

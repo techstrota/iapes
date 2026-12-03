@@ -46,6 +46,14 @@ class AttendanceReport extends Page
     // ── Pop-up Modal State for Export ─────────────────────────────────────
     public bool $showExportModal = false;
 
+    // ── Export Target / Intern Selection Condition ────────────────────────
+    public string $exportScope = 'all'; // 'all' or 'specific'
+    public string $exportFilterType = 'interns'; // 'interns', 'batch', 'college', 'team'
+    public array $exportSelectedInternIds = [];
+    public ?int $exportSelectedBatchId = null;
+    public ?string $exportSelectedCollege = null;
+    public ?int $exportSelectedTeamId = null;
+
     // ── Pop-up Modal State for Intern Attendance Dossier ───────────────────
     public bool $showDetailModal = false;
     public ?int $selectedDetailInternId = null;
@@ -160,6 +168,45 @@ class AttendanceReport extends Page
         $this->visibleColumns = ['sr_no', 'date', 'intern_code', 'intern_name', 'status', 'start_time', 'end_time'];
     }
 
+    public function selectAllExportInterns(): void
+    {
+        $this->exportSelectedInternIds = $this->getExportInternOptions()->pluck('id')->map(fn($id) => (int)$id)->toArray();
+    }
+
+    public function deselectAllExportInterns(): void
+    {
+        $this->exportSelectedInternIds = [];
+    }
+
+    public function getExportInternOptions(): Collection
+    {
+        return Intern::query()
+            ->when($this->activeScope === 'active', fn ($q) => $q->where('is_active', true)->whereNull('cohort_archive_name'))
+            ->when($this->activeScope === 'archived', fn ($q) => $q->where(fn ($sub) => $sub->where('is_active', false)->orWhereNotNull('cohort_archive_name')))
+            ->orderBy('name')
+            ->get(['id', 'name', 'intern_code', 'college', 'is_active']);
+    }
+
+    public function getExportBatchOptions(): Collection
+    {
+        return InternshipBatch::orderBy('batch_name')->get(['id', 'batch_name', 'batch_timing']);
+    }
+
+    public function getExportCollegeOptions(): array
+    {
+        return Intern::whereNotNull('college')
+            ->where('college', '!=', '')
+            ->distinct()
+            ->orderBy('college')
+            ->pluck('college')
+            ->toArray();
+    }
+
+    public function getExportTeamOptions(): Collection
+    {
+        return InternTeam::orderBy('team_name')->get(['id', 'team_name']);
+    }
+
     public function openInternDossier(int $internId): void
     {
         $this->selectedDetailInternId = $internId;
@@ -245,34 +292,48 @@ class AttendanceReport extends Page
 
         // Intern Scope & Filters
         $query->whereHas('intern', function ($q) {
-            if ($this->activeScope === 'active') {
-                $q->where('is_active', true)->whereNull('cohort_archive_name');
-            } elseif ($this->activeScope === 'archived') {
-                $q->where(function ($sub) {
-                    $sub->where('is_active', false)->orWhereNotNull('cohort_archive_name');
-                });
-            }
+            // Target Selection inside Export Modal
+            if ($this->exportScope === 'specific') {
+                if ($this->exportFilterType === 'interns' && !empty($this->exportSelectedInternIds)) {
+                    $q->whereIn('id', $this->exportSelectedInternIds);
+                } elseif ($this->exportFilterType === 'batch' && $this->exportSelectedBatchId) {
+                    $q->where('internship_batch_id', $this->exportSelectedBatchId);
+                } elseif ($this->exportFilterType === 'college' && filled($this->exportSelectedCollege)) {
+                    $q->where('college', $this->exportSelectedCollege);
+                } elseif ($this->exportFilterType === 'team' && $this->exportSelectedTeamId) {
+                    $q->where('intern_team_id', $this->exportSelectedTeamId);
+                }
+            } else {
+                // Default: use global page filters
+                if ($this->activeScope === 'active') {
+                    $q->where('is_active', true)->whereNull('cohort_archive_name');
+                } elseif ($this->activeScope === 'archived') {
+                    $q->where(function ($sub) {
+                        $sub->where('is_active', false)->orWhereNotNull('cohort_archive_name');
+                    });
+                }
 
-            if (filled($this->selectedCycle)) {
-                $q->where('cohort_archive_name', $this->selectedCycle);
-            }
+                if (filled($this->selectedCycle)) {
+                    $q->where('cohort_archive_name', $this->selectedCycle);
+                }
 
-            if ($this->selectedBatchId) {
-                $q->where('internship_batch_id', $this->selectedBatchId);
-            }
+                if ($this->selectedBatchId) {
+                    $q->where('internship_batch_id', $this->selectedBatchId);
+                }
 
-            if ($this->selectedTeamId) {
-                $q->where('intern_team_id', $this->selectedTeamId);
-            }
+                if ($this->selectedTeamId) {
+                    $q->where('intern_team_id', $this->selectedTeamId);
+                }
 
-            if (filled($this->search)) {
-                $term = '%' . trim($this->search) . '%';
-                $q->where(function ($sub) use ($term) {
-                    $sub->where('name', 'like', $term)
-                        ->orWhere('intern_code', 'like', $term)
-                        ->orWhere('college', 'like', $term)
-                        ->orWhere('email', 'like', $term);
-                });
+                if (filled($this->search)) {
+                    $term = '%' . trim($this->search) . '%';
+                    $q->where(function ($sub) use ($term) {
+                        $sub->where('name', 'like', $term)
+                            ->orWhere('intern_code', 'like', $term)
+                            ->orWhere('college', 'like', $term)
+                            ->orWhere('email', 'like', $term);
+                    });
+                }
             }
         });
 

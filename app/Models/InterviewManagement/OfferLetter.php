@@ -98,29 +98,22 @@ class OfferLetter extends Model
 
     public static function syncCollegeFromOffer($offer): void
     {
-        $collegeName = trim((string) ($offer->college ?? ''));
-        if ($collegeName === '' || self::isUniversityOrInvalidCollege($collegeName)) {
+        $rawCollege = trim((string) ($offer->college ?? ''));
+        if ($rawCollege === '' || self::isUniversityOrInvalidCollege($rawCollege)) {
             return;
         }
 
         try {
-            $existing = \App\Models\ReportManagement\College::whereRaw('LOWER(TRIM(name)) = ?', [strtolower($collegeName)])->first();
-
             $univ = filled($offer->university) ? trim((string) $offer->university) : null;
-
-            if (! $existing) {
-                \App\Models\ReportManagement\College::create([
-                    'name'            => $collegeName,
-                    'university_name' => $univ,
-                ]);
-            } else {
-                if (blank($existing->university_name) && filled($univ)) {
-                    $existing->update(['university_name' => $univ]);
-                }
-            }
+            \App\Models\ReportManagement\College::findOrCreateCanonical($rawCollege, $univ);
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning("Failed auto-syncing college '{$collegeName}' from offer/intern: " . $e->getMessage());
+            \Illuminate\Support\Facades\Log::warning("Failed auto-syncing college '{$rawCollege}' from offer/intern: " . $e->getMessage());
         }
+    }
+
+    public function setCollegeAttribute($value): void
+    {
+        $this->attributes['college'] = \App\Models\ReportManagement\College::normalizeName($value);
     }
 
     public function application()

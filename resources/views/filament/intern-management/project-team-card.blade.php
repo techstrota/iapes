@@ -62,11 +62,46 @@
     .fi-ta-content-grid .fi-ta-actions-cell {
         display: none !important;
     }
+
+    .project-team-interactive-card {
+        background-color: #131b2e;
+        border: 1.5px solid #222a3d;
+        border-radius: 16px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+        transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+        width: 100%;
+        box-sizing: border-box;
+        min-height: 380px;
+        cursor: pointer;
+        position: relative;
+    }
+    .project-team-interactive-card:hover {
+        background-color: #162038 !important;
+        border-color: #3b82f6 !important;
+        box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(59, 130, 246, 0.35) !important;
+        transform: translateY(-3px);
+    }
+    .project-team-interactive-card:hover .project-card-title {
+        color: #60a5fa !important;
+    }
+    .project-team-interactive-card:hover .project-card-view-arrow {
+        transform: translateX(4px);
+    }
+    .project-card-title {
+        transition: color 0.18s ease;
+    }
+    .project-card-view-arrow {
+        transition: transform 0.18s ease;
+    }
 </style>
 
-<div style="background-color: #131b2e; border: 1.5px solid #222a3d; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25); transition: all 0.2s ease; width: 100%; box-sizing: border-box; min-height: 380px;"
-     onmouseover="this.style.borderColor='rgba(59, 130, 246, 0.5)'; this.style.boxShadow='0 10px 25px -5px rgba(0, 0, 0, 0.4)';"
-     onmouseout="this.style.borderColor='#222a3d'; this.style.boxShadow='0 4px 20px rgba(0, 0, 0, 0.25)';">
+<div class="project-team-interactive-card"
+     onclick="window.location.href='{{ $editUrl }}'"
+     title="Click to view & manage {{ $record->team_name }}">
 
     <div>
         {{-- Top Lifecycle & Status Row --}}
@@ -100,10 +135,21 @@
                 </svg>
                 {{ $squadLabel }}
             </span>
+            @if (filled($record->attachment_path))
+                <a href="{{ asset('storage/' . $record->attachment_path) }}" target="_blank"
+                   onclick="event.stopPropagation();"
+                   style="padding: 3px 10px; border-radius: 6px; background-color: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.35); color: #93c5fd; font-size: 11px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; transition: all 0.15s ease;"
+                   title="View or download attached project file">
+                    <svg style="width: 12px; height: 12px; color: #60a5fa;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    <span>Attachment</span>
+                </a>
+            @endif
         </div>
 
         {{-- Project Name / Title --}}
-        <h3 style="font-size: 17px; font-weight: 700; color: #ffffff; margin: 0 0 8px 0; line-height: 1.35; letter-spacing: -0.01em;">
+        <h3 class="project-card-title" style="font-size: 17px; font-weight: 700; color: #ffffff; margin: 0 0 8px 0; line-height: 1.35; letter-spacing: -0.01em;">
             {{ $record->team_name }}
         </h3>
 
@@ -127,7 +173,54 @@
             </div>
         </div>
 
-        {{-- Team Members Row --}}
+        {{-- Team Members & Assigned Modules --}}
+        @php
+            $modules = $record->modules ?? collect();
+        @endphp
+        @if ($modules->isNotEmpty())
+            <div style="background-color: #0b1326; border: 1px solid #1c2638; border-radius: 12px; padding: 10px 12px; margin-bottom: 14px;">
+                <div style="font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #8e909f; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
+                    <span>Squad Modules</span>
+                    <span style="color: #60a5fa; font-weight: 600;">{{ $modules->count() }} {{ \Illuminate\Support\Str::plural('Module', $modules->count()) }}</span>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                    @foreach ($modules->take(3) as $mod)
+                        @php
+                            $modIntern = $mod->intern;
+                            $internName = $modIntern?->name ?? 'Unassigned';
+                        @endphp
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; background-color: #131b2e; padding: 6px 10px; border-radius: 8px; border: 1px solid #1c2638;">
+                            <div style="display: flex; align-items: center; gap: 6px; min-width: 0;">
+                                <span style="font-weight: 700; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px;" title="{{ $internName }}">{{ $internName }}</span>
+                                <span style="color: #64748b;">→</span>
+                                <span style="color: #93c5fd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ $mod->module_name }}">{{ $mod->module_name }}</span>
+                                @if (filled($mod->attachment_path))
+                                    <a href="{{ asset('storage/' . $mod->attachment_path) }}" target="_blank"
+                                       onclick="event.stopPropagation();"
+                                       title="View attached module document" style="color: #60a5fa; display: inline-flex; align-items: center;">
+                                        <svg style="width: 11px; height: 11px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                                        </svg>
+                                    </a>
+                                @endif
+                            </div>
+                            @if ($mod->status)
+                                <span style="font-size: 9.5px; font-weight: 700; color: #34d399; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); padding: 1px 6px; border-radius: 4px; white-space: nowrap; text-transform: capitalize;">
+                                    {{ str_replace('_', ' ', $mod->status) }}
+                                </span>
+                            @endif
+                        </div>
+                    @endforeach
+                    @if ($modules->count() > 3)
+                        <div style="font-size: 10.5px; color: #8e909f; text-align: center; padding-top: 2px;">
+                            +{{ $modules->count() - 3 }} more modules
+                        </div>
+                    @endif
+                </div>
+            </div>
+        @endif
+
+        {{-- Team Members Avatars Row --}}
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; padding: 0 2px;">
             <div style="display: flex; align-items: center; margin-left: 6px;">
                 @php
@@ -167,6 +260,7 @@
         {{-- Manage Team / Actions button (Amber style matching Stitch) --}}
         <a
             href="{{ $editUrl }}"
+            onclick="event.stopPropagation();"
             style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 15px; border-radius: 8px; font-size: 12px; font-weight: 600; background-color: #d97706; color: #ffffff; text-decoration: none; box-shadow: 0 1px 4px rgba(217, 119, 6, 0.25); transition: background-color 0.15s ease;"
             onmouseover="this.style.backgroundColor='#b45309';"
             onmouseout="this.style.backgroundColor='#d97706';">
@@ -179,11 +273,12 @@
         {{-- View Team link matching Stitch --}}
         <a
             href="{{ $editUrl }}"
+            onclick="event.stopPropagation();"
             style="display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: #b8c4ff; text-decoration: none; transition: color 0.15s ease;"
             onmouseover="this.style.color='#ffffff';"
             onmouseout="this.style.color='#b8c4ff';">
             <span>View Team</span>
-            <svg style="width: 13px; height: 13px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg class="project-card-view-arrow" style="width: 13px; height: 13px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
             </svg>
         </a>

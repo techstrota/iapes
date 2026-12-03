@@ -204,9 +204,23 @@
                         <span style="width: 7px; height: 7px; border-radius: 50%; background-color: #10b981; box-shadow: 0 0 6px #10b981;"></span>
                         <span>✓ Checked-In Present Today</span>
                     </div>
-                @elseif ($stats['today_status'] === 'leave')
+                @elseif ($stats['today_status'] === 'wfh')
                     <div style="display: inline-flex; align-items: center; gap: 7px; background-color: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.35); padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;">
+                        <span style="width: 7px; height: 7px; border-radius: 50%; background-color: #3b82f6; box-shadow: 0 0 6px #3b82f6;"></span>
+                        <span>🏠 WFH (Work From Home) Today</span>
+                    </div>
+                @elseif ($stats['today_status'] === 'late')
+                    <div style="display: inline-flex; align-items: center; gap: 7px; background-color: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;">
+                        <span style="width: 7px; height: 7px; border-radius: 50%; background-color: #f59e0b; box-shadow: 0 0 6px #f59e0b;"></span>
+                        <span>⏰ Marked Late Arrival Today</span>
+                    </div>
+                @elseif ($stats['today_status'] === 'leave')
+                    <div style="display: inline-flex; align-items: center; gap: 7px; background-color: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.35); padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;">
                         <span>🏖 Approved Leave Today</span>
+                    </div>
+                @elseif ($stats['today_status'] === 'holiday')
+                    <div style="display: inline-flex; align-items: center; gap: 7px; background-color: rgba(147, 51, 234, 0.15); color: #d8b4fe; border: 1px solid rgba(147, 51, 234, 0.35); padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;">
+                        <span>🎉 Public Holiday Today</span>
                     </div>
                 @elseif ($stats['today_status'] === 'absent')
                     <div style="display: inline-flex; align-items: center; gap: 7px; background-color: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;">
@@ -416,9 +430,11 @@
                     </span>
                 </div>
 
-                {{-- Status Legend (No Late) --}}
+                {{-- Status Legend --}}
                 <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 11px; color: #8e909f;">
                     <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="width: 7px; height: 7px; border-radius: 50%; background-color: #10b981;"></span> Present</span>
+                    <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="width: 7px; height: 7px; border-radius: 50%; background-color: #3b82f6;"></span> WFH</span>
+                    <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="width: 7px; height: 7px; border-radius: 50%; background-color: #f59e0b;"></span> Late</span>
                     <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="width: 7px; height: 7px; border-radius: 50%; background-color: #6366f1;"></span> Leave</span>
                     <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="width: 7px; height: 7px; border-radius: 50%; background-color: #ef4444;"></span> Absent</span>
                     <span style="display: inline-flex; align-items: center; gap: 4px;"><span style="width: 7px; height: 7px; border-radius: 50%; background-color: #8b5cf6;"></span> Holiday</span>
@@ -484,6 +500,14 @@
                                     <span style="font-size: 9.5px; font-weight: 700; color: #4edea3; background-color: rgba(16, 185, 129, 0.18); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(78, 222, 163, 0.35); display: inline-flex; align-items: center; gap: 3px;">
                                         <span>✓</span> Present
                                     </span>
+                                @elseif ($cStatus === 'wfh')
+                                    <span style="font-size: 9.5px; font-weight: 700; color: #60a5fa; background-color: rgba(59, 130, 246, 0.18); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(59, 130, 246, 0.35); display: inline-flex; align-items: center; gap: 3px;">
+                                        <span>🏠</span> WFH
+                                    </span>
+                                @elseif ($cStatus === 'late')
+                                    <span style="font-size: 9.5px; font-weight: 700; color: #fbbf24; background-color: rgba(245, 158, 11, 0.18); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(245, 158, 11, 0.35); display: inline-flex; align-items: center; gap: 3px;">
+                                        <span>⏰</span> Late
+                                    </span>
                                 @elseif ($cStatus === 'leave')
                                     <span style="font-size: 9.5px; font-weight: 700; color: #c7d2fe; background-color: rgba(99, 102, 241, 0.18); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(99, 102, 241, 0.35); display: inline-flex; align-items: center; gap: 3px;">
                                         <span>🏖</span> Leave
@@ -546,12 +570,22 @@
                         </div>
                     </div>
 
-                    {{-- Right: Status Chip & Remarks (No Late) --}}
+                    {{-- Right: Status Chip & Remarks --}}
                     <div style="display: flex; align-items: center; gap: 12px;">
                         @if ($selDay['status'] === 'present')
                             <div style="display: inline-flex; align-items: center; gap: 6px; background-color: rgba(16, 185, 129, 0.15); color: #4edea3; border: 1px solid rgba(78, 222, 163, 0.35); padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;">
                                 <span style="width: 7px; height: 7px; border-radius: 50%; background-color: #10b981;"></span>
                                 <span>Checked-in: Full Duty Present</span>
+                            </div>
+                        @elseif ($selDay['status'] === 'wfh')
+                            <div style="display: inline-flex; align-items: center; gap: 6px; background-color: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.35); padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;">
+                                <span style="width: 7px; height: 7px; border-radius: 50%; background-color: #3b82f6;"></span>
+                                <span>🏠 Remote: Work From Home (WFH)</span>
+                            </div>
+                        @elseif ($selDay['status'] === 'late')
+                            <div style="display: inline-flex; align-items: center; gap: 6px; background-color: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;">
+                                <span style="width: 7px; height: 7px; border-radius: 50%; background-color: #f59e0b;"></span>
+                                <span>⏰ Marked Late Arrival{{ !empty($selDay['formatted_late_duration']) ? ' (' . $selDay['formatted_late_duration'] . ')' : '' }}</span>
                             </div>
                         @elseif ($selDay['status'] === 'leave')
                             <div style="display: inline-flex; align-items: center; gap: 6px; background-color: rgba(99, 102, 241, 0.15); color: #c7d2fe; border: 1px solid rgba(99, 102, 241, 0.35); padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;">

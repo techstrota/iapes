@@ -77,6 +77,15 @@ class EditProgressReport extends EditRecord
                 ->where('intern_team_id', $data['team_id'])
                 ->pluck('id')
                 ->toArray();
+        } elseif ($mode === 'college' && !empty($data['college_name'])) {
+            $collegeName = trim((string) $data['college_name']);
+            $internIds = Intern::active()
+                ->where(function ($q) use ($collegeName) {
+                    $q->whereRaw('LOWER(TRIM(college)) = ?', [mb_strtolower($collegeName)])
+                      ->orWhere('college', 'LIKE', '%' . $collegeName . '%');
+                })
+                ->pluck('id')
+                ->toArray();
         }
 
         // Add any newly selected interns to reportInterns

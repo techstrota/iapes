@@ -15,6 +15,7 @@ class InternTeam extends Model
         'internship_batch_id',
         'team_name',
         'project_description',
+        'attachment_path',
         'track',
         'status',
         'cohort_archive_name',
@@ -28,6 +29,16 @@ class InternTeam extends Model
     protected $casts = [
         'is_archived' => 'boolean',
     ];
+
+    protected static function booted(): void
+    {
+        static::deleting(function (InternTeam $team) {
+            // Release all interns from this team so they can be assigned to new teams
+            Intern::where('intern_team_id', $team->id)->update(['intern_team_id' => null]);
+            // Clean up any module assignments for this team
+            $team->modules()->delete();
+        });
+    }
 
     public function scopeActive($query)
     {
@@ -127,5 +138,10 @@ class InternTeam extends Model
     {
         // Use 'intern_team_id' to match the column in your Intern model
         return $this->hasMany(Intern::class, 'intern_team_id');
+    }
+
+    public function modules()
+    {
+        return $this->hasMany(ProjectModule::class, 'intern_team_id');
     }
 }

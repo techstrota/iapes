@@ -32,6 +32,7 @@ class Application extends Model
         'duration',
         'duration_unit',
         'skills',
+        'has_laptop',
         'resume_path',
         'status',
         'is_archived',
@@ -44,6 +45,11 @@ class Application extends Model
         'is_archived' => 'boolean',
         'archived_at' => 'datetime',
     ];
+
+    public function setCollegeAttribute($value): void
+    {
+        $this->attributes['college'] = \App\Models\ReportManagement\College::normalizeName($value);
+    }
 
     protected static function booted()
     {

@@ -21,7 +21,9 @@
     $statusMap = [
         'present'   => ['bg' => 'rgba(16, 185, 129, 0.12)', 'text' => '#34d399', 'dot' => '#34d399', 'border' => 'rgba(16, 185, 129, 0.4)', 'label' => 'Present'],
         'wfh'       => ['bg' => 'rgba(59, 130, 246, 0.12)', 'text' => '#60a5fa', 'dot' => '#60a5fa', 'border' => 'rgba(59, 130, 246, 0.4)', 'label' => 'WFH'],
+        'late'      => ['bg' => 'rgba(245, 158, 11, 0.12)', 'text' => '#fbbf24', 'dot' => '#fbbf24', 'border' => 'rgba(245, 158, 11, 0.4)', 'label' => 'Late'],
         'leave'     => ['bg' => 'rgba(168, 85, 247, 0.12)', 'text' => '#c084fc', 'dot' => '#c084fc', 'border' => 'rgba(168, 85, 247, 0.4)', 'label' => 'Leave'],
+        'holiday'   => ['bg' => 'rgba(147, 51, 234, 0.12)', 'text' => '#d8b4fe', 'dot' => '#d8b4fe', 'border' => 'rgba(147, 51, 234, 0.4)', 'label' => 'Holiday'],
         'absent'    => ['bg' => 'rgba(239, 68, 68, 0.12)', 'text' => '#f87171', 'dot' => '#f87171', 'border' => 'rgba(239, 68, 68, 0.4)', 'label' => 'Absent'],
         'unmarked'  => ['bg' => 'rgba(148, 163, 184, 0.12)', 'text' => '#94a3b8', 'dot' => '#94a3b8', 'border' => 'rgba(148, 163, 184, 0.3)', 'label' => 'Unmarked'],
         'week-off'  => ['bg' => 'rgba(139, 92, 246, 0.12)', 'text' => '#a78bfa', 'dot' => '#a78bfa', 'border' => 'rgba(139, 92, 246, 0.3)', 'label' => 'Week-Off'],
@@ -31,7 +33,7 @@
 
     // Attendance stats
     $totDays = \App\Models\Attendance::where('intern_id', $record->id)->count();
-    $presDays = \App\Models\Attendance::where('intern_id', $record->id)->whereIn('status', ['present', 'wfh'])->count();
+    $presDays = \App\Models\Attendance::where('intern_id', $record->id)->whereIn('status', ['present', 'wfh', 'late'])->count();
     if ($totDays > 0) {
         $attRate = round(($presDays / $totDays) * 100);
         $attRateString = "{$attRate}% ({$presDays}/{$totDays}d)";
@@ -115,9 +117,9 @@
             <span style="overflow: hidden; text-overflow: ellipsis;">Batch: {{ $batchDisplay }}</span>
         </div>
 
-        <div style="background-color: #210f36; color: #c084fc; border: 1px solid #7c3aed; font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 8px; display: inline-flex; align-items: center; gap: 5px; flex-shrink: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+        <div style="background-color: #210f36; color: #c084fc; border: 1px solid #7c3aed; font-size: 12px; font-weight: 600; padding: 5px 11px; border-radius: 8px; display: inline-flex; align-items: center; gap: 5px; flex-shrink: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="Project: {{ $projectDisplay }}@if($record->assigned_module) • Module: {{ $record->assigned_module }}@endif">
             <span style="font-size: 13px;">🚀</span>
-            <span style="overflow: hidden; text-overflow: ellipsis;">Project: {{ $projectDisplay }}</span>
+            <span style="overflow: hidden; text-overflow: ellipsis;">Project: {{ $projectDisplay }}@if($record->assigned_module) <span style="color: #e9d5ff; font-weight: 700;">({{ $record->assigned_module }})</span>@endif</span>
         </div>
     </div>
 

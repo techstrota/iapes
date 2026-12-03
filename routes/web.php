@@ -96,14 +96,16 @@ Route::middleware(['auth:web,intern'])->group(function () {
             abort(403, 'This progress report is not accessible or has not been published by the administrator.');
         }
 
-        return \App\Filament\Resources\ProgressReportResource::processPdfDownload($report, 'current_intern', $internId);
+        $svitMode = request()->query('svit_mode');
+        return \App\Filament\Resources\ProgressReportResource::processPdfDownload($report, 'current_intern', $internId, $svitMode);
     })->name('intern.progress_report.download');
 });
 
 // Admin Route: Download Single Intern Progress Report PDF
 Route::get('/admin/progress-report/{reportId}/intern/{internId}/download', function ($reportId, $internId) {
     $report = \App\Models\ReportManagement\ProgressReport::findOrFail($reportId);
-    return \App\Filament\Resources\ProgressReportResource::processPdfDownload($report, 'current_intern', (int) $internId);
+    $svitMode = request()->query('svit_mode');
+    return \App\Filament\Resources\ProgressReportResource::processPdfDownload($report, 'current_intern', (int) $internId, $svitMode);
 })->name('admin.progress_report.download_intern')->middleware(['web', 'auth:web']);
 
 //-------------- I - Card -----------------------------

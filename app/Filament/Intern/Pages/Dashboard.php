@@ -138,10 +138,11 @@ class Dashboard extends BaseDashboard
             $allAttendance = Attendance::where('intern_id', $userId)->orderBy('date', 'desc')->get();
             $totalDays = $allAttendance->count();
             $presentDays = $allAttendance->where('status', 'present')->count();
+            $wfhDays = $allAttendance->where('status', 'wfh')->count();
             $lateDays = $allAttendance->where('status', 'late')->count();
             $leaveDays = $allAttendance->where('status', 'leave')->count();
             $absentDays = $allAttendance->where('status', 'absent')->count();
-            $attendedDays = $presentDays + $lateDays;
+            $attendedDays = $presentDays + $wfhDays + $lateDays;
             $attendanceRate = $totalDays > 0 ? round(($attendedDays / $totalDays) * 100, 1) : 100;
 
             // 3. Milestone Progress
@@ -165,9 +166,10 @@ class Dashboard extends BaseDashboard
             }
 
             // 4. Team & Cohort
+            $intern->loadMissing(['team', 'projectModules', 'currentProjectModule']);
             $batch = $intern->batch;
             $team = $intern->team;
-            $teammates = $intern->teammates()->get();
+            $teammates = $intern->teammates()->with(['projectModules'])->get();
 
             // 5. Recent Submissions (Latest 5)
             $recentSubmissions = TaskSubmission::where('intern_id', $userId)
@@ -199,9 +201,11 @@ class Dashboard extends BaseDashboard
                 'today_attendance'       => $todayAttendance,
                 'total_attendance_days'  => $totalDays,
                 'present_days'           => $presentDays,
+                'wfh_days'               => $wfhDays,
                 'late_days'              => $lateDays,
                 'leave_days'             => $leaveDays,
                 'absent_days'            => $absentDays,
+                'attended_days'          => $attendedDays,
                 'attendance_rate'        => $attendanceRate,
                 'milestone_progress'     => $progress,
                 'days_left'              => $daysLeft,

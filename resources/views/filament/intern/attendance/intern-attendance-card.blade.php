@@ -11,12 +11,30 @@
         $badgeColor = '#4edea3';
         $badgeBorder = 'rgba(78, 222, 163, 0.35)';
         $dotColor = '#10b981';
-    } elseif ($status === 'leave') {
-        $badgeLabel = '🏖 Approved Leave';
+    } elseif ($status === 'wfh') {
+        $badgeLabel = '🏠 WFH';
         $badgeBg = 'rgba(59, 130, 246, 0.15)';
         $badgeColor = '#60a5fa';
         $badgeBorder = 'rgba(59, 130, 246, 0.35)';
         $dotColor = '#3b82f6';
+    } elseif ($status === 'late') {
+        $badgeLabel = '⏰ Late' . ($record->late_minutes > 0 ? " ({$record->late_minutes}m)" : '');
+        $badgeBg = 'rgba(245, 158, 11, 0.15)';
+        $badgeColor = '#fbbf24';
+        $badgeBorder = 'rgba(245, 158, 11, 0.35)';
+        $dotColor = '#f59e0b';
+    } elseif ($status === 'leave') {
+        $badgeLabel = '🏖 Approved Leave';
+        $badgeBg = 'rgba(168, 85, 247, 0.15)';
+        $badgeColor = '#c084fc';
+        $badgeBorder = 'rgba(168, 85, 247, 0.35)';
+        $dotColor = '#a855f7';
+    } elseif ($status === 'holiday') {
+        $badgeLabel = '🎉 Holiday';
+        $badgeBg = 'rgba(147, 51, 234, 0.15)';
+        $badgeColor = '#d8b4fe';
+        $badgeBorder = 'rgba(147, 51, 234, 0.35)';
+        $dotColor = '#9333ea';
     } else {
         $badgeLabel = '✕ Absent';
         $badgeBg = 'rgba(239, 68, 68, 0.15)';

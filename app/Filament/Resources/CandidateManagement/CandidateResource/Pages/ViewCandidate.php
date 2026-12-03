@@ -124,6 +124,21 @@ class ViewCandidate extends ViewRecord
                                             ->badge()
                                             ->color('success'),
 
+                                        Components\TextEntry::make('has_laptop')
+                                            ->label('Has Laptop')
+                                            ->icon('heroicon-m-computer-desktop')
+                                            ->badge()
+                                            ->formatStateUsing(fn ($state) => match (strtolower(trim($state ?? ''))) {
+                                                'yes', '1', 'true' => 'Yes',
+                                                'no', '0', 'false' => 'No',
+                                                default => $state ?: 'Not Specified',
+                                            })
+                                            ->color(fn ($state) => match (strtolower(trim($state ?? ''))) {
+                                                'yes', '1', 'true' => 'success',
+                                                'no', '0', 'false' => 'danger',
+                                                default => 'gray',
+                                            }),
+
                                         Components\TextEntry::make('resume_path')
                                             ->label('Resume Document')
                                             ->icon('heroicon-m-document-text')
@@ -134,8 +149,7 @@ class ViewCandidate extends ViewRecord
                                             )
                                             ->openUrlInNewTab()
                                             ->color(fn ($record) => $record->resume_path ? 'primary' : 'danger')
-                                            ->weight('bold')
-                                            ->columnSpan(2),
+                                            ->weight('bold'),
                                     ]),
 
                                 // Internship Details & Skills

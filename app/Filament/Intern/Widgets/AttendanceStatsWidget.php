@@ -17,12 +17,13 @@ class AttendanceStatsWidget extends BaseWidget
 
         $totalDays = (clone $query)->count();
         $presentDays = (clone $query)->where('status', 'present')->count();
+        $wfhDays = (clone $query)->where('status', 'wfh')->count();
         $lateDays = (clone $query)->where('status', 'late')->count();
         $leaveDays = (clone $query)->where('status', 'leave')->count();
         $absentDays = (clone $query)->where('status', 'absent')->count();
 
-        // Effective presence counts present + late as attended
-        $attendedDays = $presentDays + $lateDays;
+        // Effective presence counts present + wfh + late as attended
+        $attendedDays = $presentDays + $wfhDays + $lateDays;
         $attendanceRate = $totalDays > 0 ? round(($attendedDays / $totalDays) * 100, 1) : 100;
 
         return [
@@ -33,8 +34,8 @@ class AttendanceStatsWidget extends BaseWidget
                 ->color($attendanceRate >= 85 ? 'success' : ($attendanceRate >= 75 ? 'warning' : 'danger'))
                 ->chart([80, 85, 90, 88, (int)$attendanceRate]),
 
-            Stat::make('Present Days', $presentDays . ' / ' . $totalDays)
-                ->description('Full days present on duty')
+            Stat::make('Attended Days', $attendedDays . ' / ' . $totalDays)
+                ->description($presentDays . ' present · ' . $wfhDays . ' WFH · ' . $lateDays . ' late')
                 ->descriptionIcon('heroicon-m-check-circle')
                 ->icon('heroicon-m-calendar-days')
                 ->color('success'),

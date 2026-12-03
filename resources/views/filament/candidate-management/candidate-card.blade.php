@@ -148,10 +148,19 @@
 
     {{-- Meta & Resume Row: CGPA, Applied Date & Resume Link --}}
     <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
-        <div style="display: flex; align-items: center; gap: 8px;">
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
             @if ($cgpa)
                 <span style="background-color: rgba(245, 158, 11, 0.12); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 6px;">
                     ⭐ CGPA: {{ $cgpa }}
+                </span>
+            @endif
+
+            @if (!empty($record->has_laptop))
+                @php
+                    $isLaptopYes = in_array(strtolower(trim($record->has_laptop)), ['yes', '1', 'true']);
+                @endphp
+                <span style="background-color: {{ $isLaptopYes ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)' }}; color: {{ $isLaptopYes ? '#34d399' : '#f87171' }}; border: 1px solid {{ $isLaptopYes ? 'rgba(16, 185, 129, 0.35)' : 'rgba(239, 68, 68, 0.35)' }}; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px;">
+                    💻 Laptop: {{ $isLaptopYes ? 'Yes' : 'No' }}
                 </span>
             @endif
 
