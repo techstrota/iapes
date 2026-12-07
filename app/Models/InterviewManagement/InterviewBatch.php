@@ -46,7 +46,14 @@ class InterviewBatch extends Model
             $batch->interview_batch_code = "IB-{$month}{$year}-{$newNumber}";
         });
 
-        
+        static::saving(function ($batch) {
+            if ($batch->exists) {
+                $assignedCount = $batch->assignments()->count();
+                if ($batch->isDirty('batch_size') || ($assignedCount < (int) $batch->batch_size && $batch->capacity_status === 'full') || ($assignedCount >= (int) $batch->batch_size && $batch->capacity_status === 'open')) {
+                    $batch->capacity_status = ($assignedCount >= (int) $batch->batch_size) ? 'full' : 'open';
+                }
+            }
+        });
     }
 
     public function assignments()
@@ -64,6 +71,23 @@ class InterviewBatch extends Model
         } else {
             $this->update(['capacity_status' => 'open']);
         }
+    }
+
+    /**
+     * Returns selectable [id => label] options for batches with remaining interview slots.
+     */
+    public static function getOpenBatchOptions(): array
+    {
+        return static::withCount('assignments')
+            ->where('workflow_status', '!=', 'cancelled')
+            ->orderBy('interview_date', 'desc')
+            ->get()
+            ->filter(fn (self $batch) => $batch->assignments_count < (int) $batch->batch_size)
+            ->mapWithKeys(function (self $batch) {
+                $remaining = max(0, (int) $batch->batch_size - $batch->assignments_count);
+                return [$batch->id => "{$batch->interview_batch_name} ({$remaining} slot" . ($remaining === 1 ? '' : 's') . " left)"];
+            })
+            ->toArray();
     }
 
 }

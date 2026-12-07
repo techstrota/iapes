@@ -45,7 +45,7 @@ class InterviewBatchResource extends Resource
                             ->label('Interview Date')
                             ->required()
                             ->native(false)
-                            ->minDate(now()->startOfDay())
+                            ->minDate(fn (?InterviewBatch $record) => $record ? null : now()->startOfDay())
                             ->displayFormat('d M, Y'),
 
                         Forms\Components\TextInput::make('interview_location')
@@ -76,6 +76,13 @@ class InterviewBatchResource extends Resource
                             ->required()
                             ->minValue(1)
                             ->default(5)
+                            ->live(onBlur: true)
+                            ->afterStateUpdated(function ($state, Forms\Set $set, ?InterviewBatch $record) {
+                                if ($record && is_numeric($state)) {
+                                    $assignedCount = $record->assignments()->count();
+                                    $set('capacity_status', $assignedCount >= (int) $state ? 'full' : 'open');
+                                }
+                            })
                             ->placeholder('e.g. 15'),
 
                         Forms\Components\Select::make('capacity_status')

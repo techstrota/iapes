@@ -46,6 +46,43 @@ class ProgressReport extends Model
         ];
     }
 
+    public static function getReportTemplateOptions(): array
+    {
+        return [
+            'default'    => 'Default Standard (Techstrota Official)',
+            'pm_patel'   => 'P M Patel College Format',
+            'svit'       => 'SVIT College Format',
+            'auto'       => 'Auto-Detect by Each Intern\'s College',
+        ];
+    }
+
+    /**
+     * Resolves a college name to its configured template key safely.
+     */
+    public static function resolveCollegeTemplateKey(?string $collegeName): string
+    {
+        if (blank($collegeName)) {
+            return 'default';
+        }
+
+        $clean = trim((string) $collegeName);
+        $col = College::whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower($clean)])->first();
+
+        if ($col && filled($col->progress_report_template) && $col->progress_report_template !== 'default') {
+            return $col->progress_report_template;
+        }
+
+        if (stripos($clean, 'svit') !== false || stripos($clean, 'vasad') !== false || stripos($clean, 'sardar vallabhbhai') !== false) {
+            return 'svit';
+        }
+
+        if (preg_match('/p\.?\s*m\.?\s*patel/i', $clean)) {
+            return 'pm_patel';
+        }
+
+        return 'default';
+    }
+
     public static function getSvitPageModeOptions(): array
     {
         return [
@@ -57,7 +94,7 @@ class ProgressReport extends Model
 
     public function getTemplateNameAttribute(): string
     {
-        return static::getTemplateOptions()[$this->progress_report_template ?? 'default'] ?? 'Default Standard';
+        return static::getReportTemplateOptions()[$this->progress_report_template ?? 'default'] ?? 'Default Standard';
     }
 
     protected $casts = [

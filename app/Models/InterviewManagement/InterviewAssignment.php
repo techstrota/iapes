@@ -28,7 +28,7 @@ class InterviewAssignment extends Model
 
             $batch = InterviewBatch::find($model->interview_batch_id);
 
-            if ($batch && $batch->capacity_status === 'full') {
+            if ($batch && $batch->assignments()->count() >= (int) $batch->batch_size) {
                 throw new \Exception("Batch is already FULL.");
             }
 

@@ -164,6 +164,7 @@
 
         // Intern metadata
         $internName = $intern?->name ?: ($intern?->offerletter?->name ?? 'Intern');
+        $rollNo = $intern?->roll_no ?: '—';
         $internCode = $intern?->intern_code ?: ('INT-' . str_pad($intern?->id ?? 0, 3, '0', STR_PAD_LEFT));
         $collegeName = $intern?->college ?: ($intern?->university ?: ($intern?->offerletter?->college ?? ''));
         $internshipDuration = $intern?->offerletter?->duration_label ?? ($intern?->batch?->duration ?? '6 Months');
@@ -236,6 +237,16 @@
         {{-- ── Internship Details ── --}}
         <div class="details-heading">Internship Details</div>
         <table class="details-table">
+            <tr>
+                <td class="label">Student Name</td>
+                <td class="colon">:</td>
+                <td class="val" style="font-weight: bold;">{{ $internName }}</td>
+            </tr>
+            <tr>
+                <td class="label">Roll No</td>
+                <td class="colon">:</td>
+                <td class="val">{{ $rollNo }}</td>
+            </tr>
             <tr>
                 <td class="label">Company Name</td>
                 <td class="colon">:</td>

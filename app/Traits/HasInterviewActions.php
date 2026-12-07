@@ -49,10 +49,8 @@ trait HasInterviewActions
         return [
             Forms\Components\Select::make('interview_batch_id')
                 ->label('Select Interview Batch')
-                ->options(
-                    InterviewBatch::where('capacity_status', 'open')
-                        ->pluck('interview_batch_name', 'id')
-                )
+                ->options(fn () => InterviewBatch::getOpenBatchOptions())
+                ->searchable()
                 ->required()
         ];
     }

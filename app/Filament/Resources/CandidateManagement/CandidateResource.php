@@ -415,8 +415,7 @@ class CandidateResource extends Resource
                     ->form([
                         Forms\Components\Select::make('interview_batch_id')
                             ->label('Select New Interview Batch')
-                            ->options(fn () => InterviewBatch::where('capacity_status', 'open')
-                                ->pluck('interview_batch_name', 'id'))
+                            ->options(fn () => InterviewBatch::getOpenBatchOptions())
                             ->required()
                             ->searchable(),
 

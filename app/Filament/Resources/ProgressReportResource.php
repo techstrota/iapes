@@ -62,7 +62,7 @@ class ProgressReportResource extends Resource
 
                         Select::make('progress_report_template')
                             ->label('Progress Report Template Design')
-                            ->options(\App\Models\ReportManagement\ProgressReport::getTemplateOptions())
+                            ->options(\App\Models\ReportManagement\ProgressReport::getReportTemplateOptions())
                             ->default('default')
                             ->required()
                             ->native(false)
@@ -78,7 +78,7 @@ class ProgressReportResource extends Resource
                                     }
                                 }
                             })
-                            ->helperText('All interns enrolled in this report will have their progress reports generated in this format.')
+                            ->helperText('Choose a specific template for all interns in this report, or select Auto-Detect to match each intern\'s college.')
                             ->columnSpanFull(),
 
                         TextInput::make('subject_code_name')
@@ -208,15 +208,12 @@ class ProgressReportResource extends Resource
                             ->live()
                             ->afterStateUpdated(function ($state, Forms\Set $set, Forms\Get $get) {
                                 if (filled($state)) {
-                                    $col = \App\Models\ReportManagement\College::whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($state))])->first();
-                                    if ($col && filled($col->progress_report_template) && $col->progress_report_template !== 'default') {
-                                        $set('progress_report_template', $col->progress_report_template);
-                                    } elseif (stripos($state, 'patel') !== false) {
-                                        $set('progress_report_template', 'pm_patel');
-                                    } elseif (stripos($state, 'svit') !== false || stripos($state, 'vasad') !== false) {
-                                        $set('progress_report_template', 'svit');
+                                    $matchedTemplate = ProgressReport::resolveCollegeTemplateKey($state);
+                                    if ($matchedTemplate !== 'default') {
+                                        $set('progress_report_template', $matchedTemplate);
                                     }
 
+                                    $col = \App\Models\ReportManagement\College::whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($state))])->first();
                                     if ($col && filled($col->default_subject_code) && blank($get('subject_code_name'))) {
                                         $set('subject_code_name', $col->default_subject_code);
                                     }
@@ -284,6 +281,7 @@ class ProgressReportResource extends Resource
                     ->formatStateUsing(fn ($state) => match ($state) {
                         'pm_patel'   => 'P M Patel',
                         'svit'       => 'SVIT Format',
+                        'auto'       => 'Auto by College',
                         'template_a' => 'Format A (GTU)',
                         'template_b' => 'Format B (Academic)',
                         default      => 'Default Official',
@@ -291,6 +289,7 @@ class ProgressReportResource extends Resource
                     ->color(fn ($state) => match ($state) {
                         'pm_patel'   => 'success',
                         'svit'       => 'info',
+                        'auto'       => 'primary',
                         'template_a' => 'warning',
                         'template_b' => 'purple',
                         default      => 'gray',
@@ -456,19 +455,15 @@ class ProgressReportResource extends Resource
             ? 'data:image/png;base64,' . base64_encode(file_get_contents($watermarkPath))
             : $logoBase64;
 
-        // Resolve template design view dynamically (supports college-specific templates)
+        // Resolve template design view dynamically.
+        // Only auto-detect by intern college when report template is explicitly set to 'auto'.
+        // Selecting 'default' strictly honors Default Standard (Techstrota Official).
         $resolveView = function (?string $forcedTemplate = null, ?string $internCollege = null) use ($record): string {
             $key = $forcedTemplate ?: ($record->progress_report_template ?? 'default');
 
-            if ($key === 'default' && filled($internCollege)) {
-                $col = \App\Models\ReportManagement\College::whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($internCollege))])->first();
-                if ($col && filled($col->progress_report_template) && $col->progress_report_template !== 'default') {
-                    $key = $col->progress_report_template;
-                } elseif (stripos($internCollege, 'patel') !== false) {
-                    $key = 'pm_patel';
-                } elseif (stripos($internCollege, 'svit') !== false || stripos($internCollege, 'vasad') !== false) {
-                    $key = 'svit';
-                }
+            if ($key === 'auto') {
+                $targetCollege = filled($internCollege) ? $internCollege : ($record->college_name ?? '');
+                $key = ProgressReport::resolveCollegeTemplateKey($targetCollege);
             }
 
             return match ($key) {
