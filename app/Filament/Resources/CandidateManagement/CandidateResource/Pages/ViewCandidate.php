@@ -69,9 +69,9 @@ class ViewCandidate extends ViewRecord
                                 ->date('d M, Y  h:i A'),
 
                             Components\TextEntry::make('current_batch')
-                                ->label('Interview Batch')
+                                ->label('Interview Schedule / Batch')
                                 ->icon('heroicon-m-user-group')
-                                ->state(fn ($record) => optional($record->interviewAssignments()->latest()->first()?->batch)->interview_batch_name ?? 'Not Assigned Yet')
+                                ->state(fn ($record) => $record->interviewAssignments()->latest()->first()?->effective_batch_name ?? 'Not Assigned Yet')
                                 ->badge(fn ($state) => $state !== 'Not Assigned Yet')
                                 ->color(fn ($state) => $state !== 'Not Assigned Yet' ? 'info' : 'gray'),
                         ]),
@@ -199,24 +199,24 @@ class ViewCandidate extends ViewRecord
                                     ->columns(2)
                                     ->schema([
                                         Components\TextEntry::make('latest_assignment_batch')
-                                            ->label('Batch Name')
+                                            ->label('Schedule / Batch')
                                             ->icon('heroicon-m-user-group')
-                                            ->state(fn ($record) => optional($record->interviewAssignments()->latest()->first()->batch)->interview_batch_name ?? 'N/A')
+                                            ->state(fn ($record) => $record->interviewAssignments()->latest()->first()?->effective_batch_name ?? 'N/A')
                                             ->weight('bold')
                                             ->columnSpan(2),
 
                                         Components\TextEntry::make('latest_assignment_date')
                                             ->label('Interview Date')
                                             ->icon('heroicon-m-calendar')
-                                            ->state(fn ($record) => optional($record->interviewAssignments()->latest()->first()->batch)->interview_date 
-                                                ? \Carbon\Carbon::parse(optional($record->interviewAssignments()->latest()->first()->batch)->interview_date)->format('d M, Y')
-                                                : 'N/A'
-                                            ),
+                                            ->state(function ($record) {
+                                                $date = $record->interviewAssignments()->latest()->first()?->effective_interview_date;
+                                                return $date ? \Carbon\Carbon::parse($date)->format('d M, Y') : 'N/A';
+                                            }),
 
                                         Components\TextEntry::make('latest_assignment_location')
                                             ->label('Location')
                                             ->icon('heroicon-m-map-pin')
-                                            ->state(fn ($record) => optional($record->interviewAssignments()->latest()->first()->batch)->interview_location ?? 'N/A'),
+                                            ->state(fn ($record) => $record->interviewAssignments()->latest()->first()?->effective_location ?? 'N/A'),
 
                                         Components\TextEntry::make('latest_attendance')
                                             ->label('Attendance')
@@ -285,51 +285,11 @@ class ViewCandidate extends ViewRecord
                 ->label('Schedule Interview')
                 ->icon('heroicon-o-calendar')
                 ->color('success')
+                ->modalHeading('Schedule Interview')
+                ->modalDescription('Assign candidate to an open interview batch, or schedule a direct 1-on-1 interview without creating a batch.')
                 ->visible(fn () => in_array($this->record->status, ['applied']))
-                ->form([
-                    Forms\Components\Select::make('interview_batch_id')
-                        ->label('Select Interview Batch')
-                        ->options(fn () => InterviewBatch::getOpenBatchOptions())
-                        ->required()
-                        ->searchable(),
-                ])
-                ->action(function (array $data) {
-                    $batch = InterviewBatch::find($data['interview_batch_id']);
-                    if (!$batch) return;
-
-                    $remainingSlots = $batch->batch_size - $batch->assignments()->count();
-                    if ($remainingSlots <= 0) {
-                        Notification::make()->title('Batch is already FULL')->danger()->send();
-                        return;
-                    }
-
-                    $exists = InterviewAssignment::where('application_id', $this->record->id)
-                        ->where('interview_batch_id', $batch->id)
-                        ->exists();
-
-                    if ($exists) {
-                        Notification::make()->title('Already scheduled in this batch')->warning()->send();
-                        return;
-                    }
-
-                    InterviewAssignment::create([
-                        'application_id' => $this->record->id,
-                        'interview_batch_id' => $batch->id,
-                    ]);
-
-                    $this->record->update(['status' => 'interview_scheduled']);
-                    Mail::to($this->record->email)->send(new InterviewScheduledMail($batch, $this->record));
-
-                    if ($batch->assignments()->count() >= $batch->batch_size) {
-                        $batch->update(['capacity_status' => 'full']);
-                    }
-
-                    Notification::make()
-                        ->title('Interview Scheduled Successfully')
-                        ->body("Scheduled for batch: {$batch->interview_batch_name}")
-                        ->success()
-                        ->send();
-                }),
+                ->form(CandidateResource::getInterviewForm())
+                ->action(fn (array $data) => CandidateResource::processScheduling(collect([$this->record]), $data)),
 
             Actions\Action::make('evaluate')
                 ->label(fn () => $this->record->interviewAssignments()->latest()->first()?->overall_score !== null ? 'Edit Evaluation' : 'Evaluate Candidate')
@@ -440,69 +400,17 @@ class ViewCandidate extends ViewRecord
                 ->color('info')
                 ->visible(fn () => in_array($this->record->status, ['interview_scheduled']) && $this->record->interviewAssignments()->exists())
                 ->modalHeading('Reschedule Interview')
-                ->modalDescription('Select a new interview batch for this candidate. A new schedule invitation email will be sent.')
-                ->form([
-                    Forms\Components\Select::make('interview_batch_id')
-                        ->label('Select New Interview Batch')
-                        ->options(fn () => InterviewBatch::getOpenBatchOptions())
-                        ->required()
-                        ->searchable(),
-
-                    Forms\Components\Textarea::make('reschedule_reason')
-                        ->label('Reason for Rescheduling (Optional)')
-                        ->placeholder('e.g. Candidate was absent / requested date change')
-                        ->rows(2),
-                ])
-                ->action(function (array $data) {
-                    $batch = InterviewBatch::find($data['interview_batch_id']);
-                    if (!$batch) return;
-
-                    $remainingSlots = $batch->batch_size - $batch->assignments()->count();
-                    if ($remainingSlots <= 0) {
-                        Notification::make()->title('Selected batch is already full')->danger()->send();
-                        return;
-                    }
-
-                    $latestAssignment = $this->record->interviewAssignments()->latest()->first();
-                    $oldBatch = $latestAssignment?->batch;
-
-                    if ($latestAssignment) {
-                        $latestAssignment->update([
-                            'interview_batch_id' => $batch->id,
-                            'attendance' => null,
-                            'problem_solving' => null,
-                            'communication' => null,
-                            'overall_score' => null,
-                            'remarks' => !empty($data['reschedule_reason'])
-                                ? ($latestAssignment->remarks ? $latestAssignment->remarks . ' | Rescheduled: ' . $data['reschedule_reason'] : 'Rescheduled: ' . $data['reschedule_reason'])
-                                : $latestAssignment->remarks,
-                        ]);
-                    }
-
-                    if ($oldBatch && $oldBatch->id !== $batch->id && $oldBatch->capacity_status === 'full') {
-                        if ($oldBatch->assignments()->count() < $oldBatch->batch_size) {
-                            $oldBatch->update(['capacity_status' => 'open']);
-                        }
-                    }
-
-                    if ($batch->assignments()->count() >= $batch->batch_size) {
-                        $batch->update(['capacity_status' => 'full']);
-                    }
-
-                    $this->record->update(['status' => 'interview_scheduled']);
-
-                    try {
-                        Mail::to($this->record->email)->send(new InterviewScheduledMail($batch, $this->record, true));
-                    } catch (\Throwable $e) {
-                        \Illuminate\Support\Facades\Log::error("Failed sending reschedule interview email in View: " . $e->getMessage());
-                    }
-
-                    Notification::make()
-                        ->title('Interview Rescheduled Successfully')
-                        ->body("Rescheduled to batch {$batch->interview_batch_name}. New schedule email sent.")
-                        ->success()
-                        ->send();
-                }),
+                ->modalDescription('Move candidate to another open interview batch or reschedule directly as a 1-on-1 interview.')
+                ->form(array_merge(
+                    CandidateResource::getInterviewForm(true),
+                    [
+                        Forms\Components\Textarea::make('reschedule_reason')
+                            ->label('Reason for Rescheduling (Optional)')
+                            ->placeholder('e.g. Candidate was absent / requested date change')
+                            ->rows(2),
+                    ]
+                ))
+                ->action(fn (array $data) => CandidateResource::processRescheduling($this->record, $data)),
 
             Actions\Action::make('selectCandidate')
                 ->label('Select Candidate')
@@ -577,6 +485,24 @@ class ViewCandidate extends ViewRecord
                     }
 
                     Notification::make()->title('Candidate Rejected & Email Sent')->danger()->send();
+                }),
+
+            Actions\Action::make('moveToApplied')
+                ->label('Move to Applied')
+                ->icon('heroicon-o-arrow-uturn-left')
+                ->color('info')
+                ->requiresConfirmation()
+                ->modalHeading('Move Candidate Back to Applied')
+                ->modalDescription('Move this rejected candidate back to the Applied queue so they can be scheduled for an interview again?')
+                ->visible(fn () => $this->record->status === 'rejected')
+                ->action(function () {
+                    CandidateResource::moveCandidateToApplied($this->record);
+
+                    Notification::make()
+                        ->title('Candidate Moved to Applied')
+                        ->body("{$this->record->name} is now back in the Applied queue.")
+                        ->success()
+                        ->send();
                 }),
 
             Actions\Action::make('viewResume')

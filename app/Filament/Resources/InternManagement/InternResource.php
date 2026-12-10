@@ -639,13 +639,9 @@ class InternResource extends Resource
                                         'logo'   => $logoBase64,
                                     ])->render();
 
-                                    $pdfContent = Browsershot::html($html)
-                                        ->setNodeBinary(env('NODE_PATH', '/usr/bin/node'))
-                                        ->setNpmBinary(env('NPM_PATH', '/usr/bin/npm'))
-                                        ->setChromePath(env('CHROME_PATH'))
+                                    $pdfContent = \App\Http\Controllers\InternManagement\CertificateController::configureBrowsershot($html)
                                         ->format('A4')
                                         ->showBackground()
-                                        ->noSandbox()
                                         ->pdf();
 
                                     $fileName = str_replace(['/', '\\'], '-', $intern->intern_code) . '.pdf';

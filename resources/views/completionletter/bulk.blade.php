@@ -130,20 +130,38 @@
 
         p,
         .content-p {
-            font-size: 15.5px;
-            margin-bottom: 18px;
+            font-size: 16.5px;
+            line-height: 1.52;
+            margin-bottom: 14px;
             text-align: justify;
         }
 
         .skills-title {
             font-weight: 600;
             margin-bottom: 10px;
-            font-size: 15.5px;
+            font-size: 16px;
         }
 
         .skills-list {
             margin-left: 0;
-            margin-bottom: 30px;
+            margin-bottom: 14px;
+            font-size: 16px;
+            line-height: 1.52;
+            text-align: justify;
+        }
+
+        .skills-list .desc-para {
+            font-size: 16px;
+            line-height: 1.52;
+            margin: 0 0 10px 0;
+            text-align: justify;
+        }
+
+        .skills-list .desc-tech-line {
+            font-size: 16px;
+            line-height: 1.48;
+            margin: 0 0 4px 16px;
+            text-align: left;
         }
 
         .skills-list ul {
@@ -153,12 +171,12 @@
 
         .skills-list li {
             margin-bottom: 5px;
-            font-size: 15px;
+            font-size: 16px;
         }
 
         /* Signature Styles */
         .sig-container {
-            margin-top: 40px;
+            margin-top: 20px;
             width: 250px;
         }
 
@@ -230,14 +248,19 @@
 <body>
     @foreach($interns as $intern)
         @php
-            $internName = $intern->name ?: ($intern->offer_letters->name ?? $intern->application->name ?? 'Intern');
-            $internUniversity = $intern->university ?: ($intern->offer_letters->university ?? '');
-            $internCollege = $intern->college ?: ($intern->offer_letters->college ?? $intern->application->college ?? '');
-            $internDegree = $intern->degree ?: ($intern->offerLetter->degree ?? $intern->application->degree ?? '');
+            $letter = $intern->completionLetter;
+            $internName = $letter?->intern_name ?: ($intern->name ?: ($intern->offer_letters->name ?? $intern->application->name ?? 'Intern'));
+            $internUniversity = $letter?->university ?: ($intern->university ?: ($intern->offer_letters->university ?? ''));
+            $internCollege = $letter?->college ?: ($intern->college ?: ($intern->offer_letters->college ?? $intern->application->college ?? ''));
+            $internDegree = $letter?->degree ?: ($intern->degree ?: ($intern->offerLetter->degree ?? $intern->application->degree ?? ''));
             $uni = $internCollege ?: $internUniversity;
-            $startDate = \Carbon\Carbon::parse($intern->joining_date ?: ($intern->offer_letters?->joining_date ?? now()));
-            $endDate = \Carbon\Carbon::parse($intern->completion_date ?: ($intern->offer_letters?->completion_date ?? now()));
-            $internRole = $intern->internship_role ?: ($intern->offer_letters?->internship_role ?? 'Software Development');
+            $startDate = \Carbon\Carbon::parse($letter?->joining_date ?: ($intern->joining_date ?: ($intern->offer_letters?->joining_date ?? now())));
+            $endDate = \Carbon\Carbon::parse($letter?->completion_date ?: ($intern->completion_date ?: ($intern->offer_letters?->completion_date ?? now())));
+            $internRole = $letter?->internship_role ?: ($intern->internship_role ?: ($intern->offer_letters?->internship_role ?? 'Software Development'));
+            $issuingDate = $letter?->issuing_date ?: ($intern->issuing_date ?: now());
+            $letterRefId = preg_replace('/^LET-/i', '', (string) ($letter?->letter_ref_id ?: ($intern->letter_ref_id ?: ($intern->intern_code ?: ('INT-' . str_pad($intern->id, 3, '0', STR_PAD_LEFT))))));
+            $letterGrade = $letter !== null ? $letter->grade : ($intern->grade ?: $intern->getLatestEvaluationGrade());
+            $projectDescription = $letter !== null ? $letter->project_description : $intern->project_description;
 
             // Count working days (excluding Sundays)
             $workingDays = 0;
@@ -274,10 +297,10 @@
                 <div class="meta-row">
                     <div class="meta-left">
                         <strong>From: Techstrota</strong><br>
-                        <strong>Issued on: {{ \Carbon\Carbon::parse($intern->issuing_date)->format('d/m/Y') }}</strong>
+                        <strong>Issued on: {{ \Carbon\Carbon::parse($issuingDate)->format('d/m/Y') }}</strong>
                     </div>
                     <div class="meta-right">
-                        <strong>Certificate ID: {{ $intern->intern_code }}</strong>
+                        <strong>Internship ID: {{ $letterRefId }}</strong>
                     </div>
                 </div>
 
@@ -285,9 +308,9 @@
                     This is to certify that <strong>{{ $internName }}</strong>@if($internCollege || $internUniversity), a student of
                     <strong>{{ $internDegree }}</strong>,@endif has successfully completed 
                     @if($isShortTerm)
-                        the <strong>{{ $workingDays }} Days ({{ $totalHours }} Hours)</strong> internship with Grade <strong>{{ $intern->grade ?? 'A' }}</strong>.
+                        the <strong>{{ $workingDays }} Days ({{ $totalHours }} Hours)</strong> internship{!! filled($letterGrade) ? ' with Grade <strong>' . e($letterGrade) . '</strong>' : '' !!}.
                     @else
-                        the internship.
+                        the internship{!! filled($letterGrade) ? ' with Grade <strong>' . e($letterGrade) . '</strong>' : '' !!}.
                     @endif
                     The internship was carried out for the course titled
                     <strong>“{{ $internRole }}”</strong>, conducted by
@@ -298,9 +321,9 @@
                     Near Fairfield Hotel, Alkapuri, Vadodara, Gujarat - 390007
                 </div>
 
-                @if($intern->project_description)
+                @if(filled($projectDescription))
                     <div class="skills-list">
-                        {!! $intern->project_description !!}
+                        {!! \App\Services\CompletionDocumentService::formatProjectDescriptionHtml($projectDescription) !!}
                     </div>
                 @endif
             </div>

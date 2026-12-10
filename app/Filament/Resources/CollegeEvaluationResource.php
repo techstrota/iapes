@@ -53,6 +53,9 @@ class CollegeEvaluationResource extends Resource
                     ->description('Select the institution and enter the specific internship batch title and duration.')
                     ->icon('heroicon-o-building-library')
                     ->columnSpan(['default' => 12, 'lg' => 7])
+                    ->extraAttributes([
+                        'style' => 'overflow: visible !important; position: relative !important; z-index: 35;',
+                    ])
                     ->schema([
                         Grid::make(2)->schema([
                             Select::make('college_id')
@@ -322,6 +325,9 @@ class CollegeEvaluationResource extends Resource
                     ->description('Select the interns who participated in this specific internship batch.')
                     ->icon('heroicon-o-user-group')
                     ->columnSpanFull()
+                    ->extraAttributes([
+                        'style' => 'overflow: visible !important; position: relative !important; z-index: 30;',
+                    ])
                     ->schema([
                         Select::make('intern_ids')
                             ->label('Select Interns')
@@ -329,6 +335,9 @@ class CollegeEvaluationResource extends Resource
                             ->searchable()
                             ->preload()
                             ->live()
+                            ->extraAttributes([
+                                'style' => 'position: relative; z-index: 40;',
+                            ])
                             ->required(fn ($livewire) => $livewire instanceof Pages\CreateCollegeEvaluation)
                             ->dehydrated(false)
                             ->options(function (Forms\Get $get, ?\Illuminate\Database\Eloquent\Model $record) {
@@ -443,6 +452,9 @@ class CollegeEvaluationResource extends Resource
                     ->icon('heroicon-o-document-text')
                     ->collapsible()
                     ->columnSpanFull()
+                    ->extraAttributes([
+                        'style' => 'position: relative; z-index: 5;',
+                    ])
                     ->schema([
                         Textarea::make('instruction_notes')
                             ->label('Marking & Grading Instructions')

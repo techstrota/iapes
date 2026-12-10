@@ -13,6 +13,10 @@ class InterviewAssignment extends Model
      protected $fillable = [
         'assignment_code',
         'interview_batch_id',
+        'interview_date',
+        'start_time',
+        'end_time',
+        'interview_location',
         'application_id',
         'attendance',
         'problem_solving',
@@ -22,14 +26,20 @@ class InterviewAssignment extends Model
         'result'
     ];
 
+    protected $casts = [
+        'interview_date' => 'date',
+    ];
+
     protected static function booted()
     {
         static::creating(function ($model) {
 
-            $batch = InterviewBatch::find($model->interview_batch_id);
+            if ($model->interview_batch_id) {
+                $batch = InterviewBatch::find($model->interview_batch_id);
 
-            if ($batch && $batch->assignments()->count() >= (int) $batch->batch_size) {
-                throw new \Exception("Batch is already FULL.");
+                if ($batch && $batch->assignments()->count() >= (int) $batch->batch_size) {
+                    throw new \Exception("Batch is already FULL.");
+                }
             }
 
             $date = now()->format('dmy');
@@ -103,8 +113,10 @@ class InterviewAssignment extends Model
             $assignment->application
                 ->update(['status' => 'interview_scheduled']);
 
-            // Update Batch Capacity
-            $assignment->batch->updateCapacityStatus();
+            // Update Batch Capacity if assigned to a batch
+            if ($assignment->batch) {
+                $assignment->batch->updateCapacityStatus();
+            }
         });
 
         static::deleted(function ($assignment) {
@@ -114,6 +126,31 @@ class InterviewAssignment extends Model
             }
 
         });
+    }
+
+    public function getEffectiveBatchNameAttribute(): string
+    {
+        return $this->batch?->interview_batch_name ?? 'Individual Interview';
+    }
+
+    public function getEffectiveInterviewDateAttribute()
+    {
+        return $this->batch?->interview_date ?? $this->interview_date;
+    }
+
+    public function getEffectiveStartTimeAttribute()
+    {
+        return $this->batch?->start_time ?? $this->start_time;
+    }
+
+    public function getEffectiveEndTimeAttribute()
+    {
+        return $this->batch?->end_time ?? $this->end_time;
+    }
+
+    public function getEffectiveLocationAttribute(): ?string
+    {
+        return $this->batch?->interview_location ?? $this->interview_location;
     }
     
     public function batch()

@@ -2,14 +2,19 @@
 
 @section('content')
     @php
-        $internName = $intern->name ?: ($intern->offer_letters->name ?? $intern->application->name ?? 'Intern');
-        $internUniversity = $intern->university ?: ($intern->offer_letters->university ?? '');
-        $internCollege = $intern->college ?: ($intern->offer_letters->college ?? $intern->application->college ?? '');
-        $internDegree = $intern->degree ?: ($intern->offerLetter->degree ?? $intern->application->degree ?? '');
+        $letter = $intern->completionLetter;
+        $internName = $letter?->intern_name ?: ($intern->name ?: ($intern->offer_letters->name ?? $intern->application->name ?? 'Intern'));
+        $internUniversity = $letter?->university ?: ($intern->university ?: ($intern->offer_letters->university ?? ''));
+        $internCollege = $letter?->college ?: ($intern->college ?: ($intern->offer_letters->college ?? $intern->application->college ?? ''));
+        $internDegree = $letter?->degree ?: ($intern->degree ?: ($intern->offerLetter->degree ?? $intern->application->degree ?? ''));
         $uni = $internCollege ?: $internUniversity;
-        $startDate = \Carbon\Carbon::parse($intern->joining_date ?: ($intern->offer_letters?->joining_date ?? now()));
-        $endDate = \Carbon\Carbon::parse($intern->completion_date ?: ($intern->offer_letters?->completion_date ?? now()));
-        $internRole = $intern->internship_role ?: ($intern->offer_letters?->internship_role ?? 'Software Development');
+        $startDate = \Carbon\Carbon::parse($letter?->joining_date ?: ($intern->joining_date ?: ($intern->offer_letters?->joining_date ?? now())));
+        $endDate = \Carbon\Carbon::parse($letter?->completion_date ?: ($intern->completion_date ?: ($intern->offer_letters?->completion_date ?? now())));
+        $internRole = $letter?->internship_role ?: ($intern->internship_role ?: ($intern->offer_letters?->internship_role ?? 'Software Development'));
+        $issuingDate = $letter?->issuing_date ?: ($intern->issuing_date ?: now());
+        $letterRefId = preg_replace('/^LET-/i', '', (string) ($letter?->letter_ref_id ?: ($intern->letter_ref_id ?: ($intern->intern_code ?: 'INT-' . str_pad($intern->id, 3, '0', STR_PAD_LEFT)))));
+        $letterGrade = $letter !== null ? $letter->grade : ($intern->grade ?: $intern->getLatestEvaluationGrade());
+        $projectDescription = $letter !== null ? $letter->project_description : $intern->project_description;
 
         // Count working days
         $workingDays = 0;
@@ -34,10 +39,10 @@
     <div class="meta-row">
         <div class="meta-left">
             <strong>From: Techstrota</strong><br>
-            <strong>Issued on: {{ \Carbon\Carbon::parse($intern->issuing_date)->format('d/m/Y') }}</strong>
+            <strong>Issued on: {{ \Carbon\Carbon::parse($issuingDate)->format('d/m/Y') }}</strong>
         </div>
         <div class="meta-right">
-            <strong>Reference ID: {{ $intern->letter_ref_id ?: ($intern->completionLetter?->letter_ref_id ?: ('LET-' . ($intern->intern_code ?: 'INT-' . str_pad($intern->id, 3, '0', STR_PAD_LEFT)))) }}</strong>
+            <strong>Internship ID: {{ $letterRefId }}</strong>
         </div>
     </div>
 
@@ -45,9 +50,9 @@
         This is to certify that <strong>{{ $internName }}</strong>@if($internCollege || $internUniversity), a student of
         <strong>{{ $internDegree }}</strong>,@endif has successfully completed 
         @if($isShortTerm)
-            the <strong>{{ $workingDays }} Days ({{ $totalHours }} Hours)</strong> internship{!! $intern->grade ? ' with Grade <strong>' . e($intern->grade) . '</strong>' : '' !!}.
+            the <strong>{{ $workingDays }} Days ({{ $totalHours }} Hours)</strong> internship{!! filled($letterGrade) ? ' with Grade <strong>' . e($letterGrade) . '</strong>' : '' !!}.
         @else
-        the internship {!! $intern->grade ? 'with Grade <strong>' . e($intern->grade) . '</strong>' : '' !!}.
+        the internship {!! filled($letterGrade) ? 'with Grade <strong>' . e($letterGrade) . '</strong>' : '' !!}.
         @endif
         The internship was carried out for the course titled
         <strong>“{{ $internRole }}”</strong>, conducted by
@@ -59,9 +64,9 @@
         Hotel, Alkapuri, Vadodara, Gujarat - 390007.
     </div>
 
-    @if($intern->project_description)
+    @if(filled($projectDescription))
         <div class="skills-list">
-            {!! $intern->project_description !!}
+            {!! \App\Services\CompletionDocumentService::formatProjectDescriptionHtml($projectDescription) !!}
         </div>
     @endif
 @endsection

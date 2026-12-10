@@ -411,76 +411,17 @@ class CandidateResource extends Resource
                     ->size('sm')
                     ->visible(fn ($record) => $record->status === 'interview_scheduled' && $record->interviewAssignments()->exists())
                     ->modalHeading('Reschedule Interview')
-                    ->modalDescription('Select a new interview batch for this candidate. A new schedule invitation email will be sent.')
-                    ->form([
-                        Forms\Components\Select::make('interview_batch_id')
-                            ->label('Select New Interview Batch')
-                            ->options(fn () => InterviewBatch::getOpenBatchOptions())
-                            ->required()
-                            ->searchable(),
-
-                        Forms\Components\Textarea::make('reschedule_reason')
-                            ->label('Reason for Rescheduling (Optional)')
-                            ->placeholder('e.g. Candidate requested date change / Candidate was absent')
-                            ->rows(2),
-                    ])
-                    ->action(function ($record, array $data) {
-                        $batch = InterviewBatch::find($data['interview_batch_id']);
-                        if (!$batch) return;
-
-                        $remainingSlots = $batch->batch_size - $batch->assignments()->count();
-                        if ($remainingSlots <= 0) {
-                            Notification::make()->title('Selected batch is already full')->danger()->send();
-                            return;
-                        }
-
-                        $latestAssignment = $record->interviewAssignments()->latest()->first();
-                        $oldBatch = $latestAssignment?->batch;
-
-                        if ($latestAssignment) {
-                            $latestAssignment->update([
-                                'interview_batch_id' => $batch->id,
-                                'attendance' => null,
-                                'problem_solving' => null,
-                                'communication' => null,
-                                'overall_score' => null,
-                                'remarks' => !empty($data['reschedule_reason'])
-                                    ? ($latestAssignment->remarks ? $latestAssignment->remarks . ' | Rescheduled: ' . $data['reschedule_reason'] : 'Rescheduled: ' . $data['reschedule_reason'])
-                                    : $latestAssignment->remarks,
-                            ]);
-                        } else {
-                            InterviewAssignment::create([
-                                'application_id' => $record->id,
-                                'interview_batch_id' => $batch->id,
-                            ]);
-                        }
-
-                        // Check if old batch was full and can now be reopened
-                        if ($oldBatch && $oldBatch->id !== $batch->id && $oldBatch->capacity_status === 'full') {
-                            if ($oldBatch->assignments()->count() < $oldBatch->batch_size) {
-                                $oldBatch->update(['capacity_status' => 'open']);
-                            }
-                        }
-
-                        // Check if new batch is now full
-                        if ($batch->assignments()->count() >= $batch->batch_size) {
-                            $batch->update(['capacity_status' => 'full']);
-                        }
-
-                        $record->update(['status' => 'interview_scheduled']);
-
-                        try {
-                            Mail::to($record->email)->send(new InterviewScheduledMail($batch, $record, true));
-                        } catch (\Throwable $e) {
-                            \Illuminate\Support\Facades\Log::error("Failed sending reschedule interview email: " . $e->getMessage());
-                        }
-
-                        Notification::make()
-                            ->title('Interview Rescheduled Successfully')
-                            ->body("Rescheduled to batch: {$batch->interview_batch_name}. New schedule email sent.")
-                            ->success()
-                            ->send();
-                    }),
+                    ->modalDescription('Move candidate to another open interview batch or reschedule directly as a 1-on-1 interview.')
+                    ->form(array_merge(
+                        static::getInterviewForm(true),
+                        [
+                            Forms\Components\Textarea::make('reschedule_reason')
+                                ->label('Reason for Rescheduling (Optional)')
+                                ->placeholder('e.g. Candidate requested date change / Candidate was absent')
+                                ->rows(2),
+                        ]
+                    ))
+                    ->action(fn ($record, array $data) => static::processRescheduling($record, $data)),
 
                 // Select Action (Visible when candidate is Scheduled or Interviewed)
                 Tables\Actions\Action::make('selectCandidate')
@@ -564,6 +505,27 @@ class CandidateResource extends Resource
                         }
 
                         Notification::make()->title('Candidate Rejected & Email Sent')->danger()->send();
+                    }),
+
+                // Move Rejected Candidate Back to Applied Action
+                Tables\Actions\Action::make('moveToApplied')
+                    ->label('Move to Applied')
+                    ->icon('heroicon-o-arrow-uturn-left')
+                    ->color('info')
+                    ->button()
+                    ->size('sm')
+                    ->requiresConfirmation()
+                    ->modalHeading('Move Candidate Back to Applied')
+                    ->modalDescription('Move this rejected candidate back to the Applied tab so they can be scheduled for an interview again?')
+                    ->visible(fn ($record) => $record->status === 'rejected')
+                    ->action(function ($record) {
+                        static::moveCandidateToApplied($record);
+
+                        Notification::make()
+                            ->title('Candidate Moved to Applied')
+                            ->body("{$record->name} is now back in the Applied queue.")
+                            ->success()
+                            ->send();
                     }),
 
                 // Compact Dropdown for Secondary & Management Actions
@@ -884,21 +846,60 @@ class CandidateResource extends Resource
                     })
                     ->deselectRecordsAfterCompletion(),
 
+                BulkAction::make('bulkMoveToApplied')
+                    ->label('Move to Applied')
+                    ->icon('heroicon-o-arrow-uturn-left')
+                    ->color('info')
+                    ->requiresConfirmation()
+                    ->modalHeading('Move Rejected Candidates to Applied')
+                    ->modalDescription('Move selected rejected candidates back to the Applied tab so they can be scheduled for interviews again.')
+                    ->action(function (Collection $records) {
+                        $rejectedRecords = $records->filter(fn ($record) => $record->status === 'rejected');
+                        $count = $rejectedRecords->count();
+
+                        if ($count === 0) {
+                            Notification::make()
+                                ->title('No Rejected Candidates Selected')
+                                ->body('Only candidates with "Rejected" status can be moved back to Applied.')
+                                ->warning()
+                                ->send();
+                            return;
+                        }
+
+                        $rejectedRecords->each(fn ($record) => static::moveCandidateToApplied($record));
+
+                        Notification::make()
+                            ->title("{$count} Candidate(s) Moved to Applied")
+                            ->body('They are now available in the Applied tab for scheduling.')
+                            ->success()
+                            ->send();
+                    })
+                    ->deselectRecordsAfterCompletion(),
+
                 BulkAction::make('bulkRestore')
-                    ->label('Restore to Active')
+                    ->label('Unarchive to Active')
                     ->icon('heroicon-o-arrow-path-rounded-square')
                     ->color('success')
                     ->requiresConfirmation()
-                    ->modalHeading('Restore Selected Candidates')
-                    ->modalDescription('Are you sure you want to restore all selected candidates back to active status?')
+                    ->modalHeading('Unarchive Selected Candidates')
+                    ->modalDescription('Restore selected archived candidates back to active visibility?')
                     ->action(function (Collection $records) {
-                        $count = $records->count();
-                        $records->each(function ($record) {
-                            $record->unarchive();
-                        });
+                        $archivedRecords = $records->filter(fn ($record) => (bool) $record->is_archived);
+                        $count = $archivedRecords->count();
+
+                        if ($count === 0) {
+                            Notification::make()
+                                ->title('No Archived Candidates Selected')
+                                ->body('Selected candidates are already active (not archived). Use "Move to Applied" to restore rejected candidates.')
+                                ->warning()
+                                ->send();
+                            return;
+                        }
+
+                        $archivedRecords->each(fn ($record) => $record->unarchive());
 
                         Notification::make()
-                            ->title("{$count} Candidates Restored to Active")
+                            ->title("{$count} Archived Candidate(s) Unarchived")
                             ->success()
                             ->send();
                     })

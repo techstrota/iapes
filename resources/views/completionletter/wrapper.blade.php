@@ -130,20 +130,38 @@
 
         p,
         .content-p {
-            font-size: 15.5px;
-            margin-bottom: 18px;
+            font-size: 16.5px;
+            line-height: 1.52;
+            margin-bottom: 14px;
             text-align: justify;
         }
 
         .skills-title {
             font-weight: 600;
             margin-bottom: 10px;
-            font-size: 15.5px;
+            font-size: 16px;
         }
 
         .skills-list {
             margin-left: 0;
-            margin-bottom: 30px;
+            margin-bottom: 14px;
+            font-size: 16px;
+            line-height: 1.52;
+            text-align: justify;
+        }
+
+        .skills-list .desc-para {
+            font-size: 16px;
+            line-height: 1.52;
+            margin: 0 0 10px 0;
+            text-align: justify;
+        }
+
+        .skills-list .desc-tech-line {
+            font-size: 16px;
+            line-height: 1.48;
+            margin: 0 0 4px 16px;
+            text-align: left;
         }
 
         .skills-list ul {
@@ -153,12 +171,12 @@
 
         .skills-list li {
             margin-bottom: 5px;
-            font-size: 15px;
+            font-size: 16px;
         }
 
         /* Signature Styles */
         .sig-container {
-            margin-top: 40px;
+            margin-top: 20px;
             width: 250px;
         }
 

@@ -24,12 +24,14 @@
     // Detail view URL
     $detailUrl = \App\Filament\Resources\CandidateManagement\CandidateResource::getUrl('view', ['record' => $record]);
 
-    // Batch assignment
+    // Batch or direct individual schedule assignment
     $assignment = $record->interviewAssignments?->sortByDesc('id')->first();
     $batch = $assignment?->batch;
-    $batchName = $batch?->interview_batch_name;
-    $batchDate = $batch?->interview_date ? \Carbon\Carbon::parse($batch->interview_date)->format('d M') : '';
-    $batchTime = $batch?->start_time ? \Carbon\Carbon::parse($batch->start_time)->format('h:i A') : '';
+    $batchName = $assignment ? ($batch?->interview_batch_name ?? 'Individual Interview') : null;
+    $rawDate = $batch?->interview_date ?? $assignment?->interview_date;
+    $rawTime = $batch?->start_time ?? $assignment?->start_time;
+    $batchDate = $rawDate ? \Carbon\Carbon::parse($rawDate)->format('d M') : '';
+    $batchTime = $rawTime ? \Carbon\Carbon::parse($rawTime)->format('h:i A') : '';
     $batchMeta = trim("{$batchDate} {$batchTime}");
 
     // Education & College

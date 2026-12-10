@@ -319,6 +319,25 @@ class Intern extends Authenticatable implements FilamentUser
     }
 
     /**
+     * Fetches the intern's latest grade from Marks Evaluation (CollegeEvaluationIntern), if available.
+     */
+    public function getLatestEvaluationGrade(): ?string
+    {
+        $latest = $this->collegeEvaluations()
+            ->whereNotNull('grade')
+            ->where('grade', '!=', '')
+            ->latest('updated_at')
+            ->latest('id')
+            ->first();
+
+        if (!$latest || blank($latest->grade)) {
+            return null;
+        }
+
+        return \App\Models\ReportManagement\CollegeEvaluation::formatGradeOnly($latest->grade);
+    }
+
+    /**
      * Resolves active tasks assigned to this intern (directly, via team, or via batch).
      */
     public function getAssignedActiveTasks(?Collection $allActiveTasks = null, ?Collection $allActiveAssignments = null): Collection

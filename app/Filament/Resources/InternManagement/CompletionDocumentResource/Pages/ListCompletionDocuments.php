@@ -31,12 +31,16 @@ class ListCompletionDocuments extends Page
 
     // Certificate Modal State
     public bool $showCertModal = false;
+    public bool $isEditingCert = false;
     public ?int $certModalInternId = null;
+    public ?string $certEvalGrade = null;
     public array $certForm = [];
 
     // Letter Modal State
     public bool $showLetterModal = false;
+    public bool $isEditingLetter = false;
     public ?int $letterModalInternId = null;
+    public ?string $letterEvalGrade = null;
     public array $letterForm = [];
 
     public function updatedSearch(): void
@@ -251,6 +255,11 @@ class ListCompletionDocuments extends Page
     {
         $intern = Intern::with(['completionCertificate', 'offerletter', 'team', 'application'])->findOrFail($internId);
         $cert = $intern->completionCertificate;
+        $this->isEditingCert = (bool) ($cert || filled($intern->cert_ref_id));
+        $evalGrade = $intern->getLatestEvaluationGrade();
+        $this->certEvalGrade = $evalGrade;
+
+        $code = $cert?->intern_code ?: ($intern->intern_code ?: ('INT-' . str_pad((string) $intern->id, 3, '0', STR_PAD_LEFT)));
 
         $joiningDate = $cert?->joining_date?->format('Y-m-d')
             ?: ($intern->joining_date?->format('Y-m-d')
@@ -265,24 +274,34 @@ class ListCompletionDocuments extends Page
 
         $this->certModalInternId = $intern->id;
         $this->certForm = [
+            'cert_ref_id' => $cert?->cert_ref_id ?: ($intern->cert_ref_id ?: ('CERT-' . $code)),
             'intern_name' => $cert?->intern_name ?: ($intern->name ?: ($intern->offerletter?->name ?? $intern->application?->name)),
-            'intern_code' => $cert?->intern_code ?: ($intern->intern_code ?: ('INT-' . str_pad((string) $intern->id, 3, '0', STR_PAD_LEFT))),
+            'intern_code' => $code,
             'internship_role' => $cert?->internship_role ?: ($intern->internship_role ?: ($intern->offerletter?->internship_role ?? 'Software Development')),
             'joining_date' => $joiningDate,
             'completion_date' => $completionDate,
             'issuing_date' => $issuingDate,
             'project_name' => $cert?->project_name ?: ($intern->team?->team_name ?: ($intern->project_name ?: 'Internship Project')),
-            'grade' => $cert?->grade ?: ($intern->grade ?: 'A'),
+            'grade' => $cert !== null ? ($cert->grade ?: ($evalGrade ?: '')) : ($evalGrade ?: ($intern->grade ?: 'A')),
             'completion_letter_template' => $intern->completion_letter_template ?: 'bachelors',
         ];
 
         $this->showCertModal = true;
     }
 
+    public function applyEvalGradeToCert(): void
+    {
+        if (filled($this->certEvalGrade)) {
+            $this->certForm['grade'] = $this->certEvalGrade;
+        }
+    }
+
     public function closeCertModal(): void
     {
         $this->showCertModal = false;
+        $this->isEditingCert = false;
         $this->certModalInternId = null;
+        $this->certEvalGrade = null;
         $this->certForm = [];
     }
 
@@ -293,6 +312,7 @@ class ListCompletionDocuments extends Page
         }
 
         $intern = Intern::findOrFail($this->certModalInternId);
+        $wasEditing = $this->isEditingCert;
 
         $cert = app(CompletionDocumentService::class)->generateCertificate(
             $intern,
@@ -303,7 +323,7 @@ class ListCompletionDocuments extends Page
         $this->closeCertModal();
 
         Notification::make()
-            ->title("Certificate generated ({$cert->cert_ref_id})")
+            ->title(($wasEditing ? 'Certificate updated' : 'Certificate generated') . " ({$cert->cert_ref_id})")
             ->success()
             ->actions([
                 \Filament\Notifications\Actions\Action::make('view_cert')
@@ -319,8 +339,13 @@ class ListCompletionDocuments extends Page
 
     public function openLetterModal(int $internId): void
     {
-        $intern = Intern::with(['completionLetter', 'offerletter', 'team', 'application'])->findOrFail($internId);
+        $intern = Intern::with(['completionLetter', 'offerletter', 'team', 'projectModules', 'application'])->findOrFail($internId);
         $letter = $intern->completionLetter;
+        $this->isEditingLetter = (bool) ($letter || filled($intern->letter_ref_id));
+        $evalGrade = $intern->getLatestEvaluationGrade();
+        $this->letterEvalGrade = $evalGrade;
+
+        $code = $letter?->intern_code ?: ($intern->intern_code ?: ('INT-' . str_pad((string) $intern->id, 3, '0', STR_PAD_LEFT)));
 
         $joiningDate = $letter?->joining_date?->format('Y-m-d')
             ?: ($intern->joining_date?->format('Y-m-d')
@@ -333,31 +358,55 @@ class ListCompletionDocuments extends Page
         $issuingDate = $letter?->issuing_date?->format('Y-m-d')
             ?: ($intern->issuing_date?->format('Y-m-d') ?: now()->format('Y-m-d'));
 
+        $defaultDescription = ($letter !== null && filled($letter->project_description))
+            ? $letter->project_description
+            : CompletionDocumentService::buildDefaultLetterDescription($intern);
+
         $this->letterModalInternId = $intern->id;
         $this->letterForm = [
+            'letter_ref_id' => preg_replace('/^LET-/i', '', (string) ($letter?->letter_ref_id ?: ($intern->letter_ref_id ?: $code))),
             'intern_name' => $letter?->intern_name ?: ($intern->name ?: ($intern->offerletter?->name ?? $intern->application?->name)),
-            'intern_code' => $letter?->intern_code ?: ($intern->intern_code ?: ('INT-' . str_pad((string) $intern->id, 3, '0', STR_PAD_LEFT))),
+            'intern_code' => $code,
             'internship_role' => $letter?->internship_role ?: ($intern->internship_role ?: ($intern->offerletter?->internship_role ?? 'Software Development')),
-            'degree' => $letter?->degree ?: ($intern->degree ?: ($intern->offerletter?->degree ?? $intern->application?->degree ?? 'Bachelor of Technology')),
-            'college' => $letter?->college ?: ($intern->college ?: ($intern->offerletter?->college ?? $intern->application?->college ?? '')),
-            'university' => $letter?->university ?: ($intern->university ?: ($intern->offerletter?->university ?? '')),
+            'degree' => $letter !== null ? ($letter->degree ?? '') : ($intern->degree ?: ($intern->offerletter?->degree ?? $intern->application?->degree ?? 'Bachelor of Technology')),
+            'college' => $letter !== null ? ($letter->college ?? '') : ($intern->college ?: ($intern->offerletter?->college ?? $intern->application?->college ?? '')),
+            'university' => $letter !== null ? ($letter->university ?? '') : ($intern->university ?: ($intern->offerletter?->university ?? '')),
             'joining_date' => $joiningDate,
             'completion_date' => $completionDate,
             'issuing_date' => $issuingDate,
             'template' => $letter?->template ?: ($intern->completion_letter_template ?: 'bachelors'),
             'project_name' => $letter?->project_name ?: ($intern->team?->team_name ?: ($intern->project_name ?: 'Internship Project')),
-            'grade' => $letter?->grade ?: ($intern->grade ?: 'A'),
+            'grade' => $letter !== null ? ($letter->grade ?: ($evalGrade ?: '')) : ($evalGrade ?: ($intern->grade ?: 'A')),
             'working_hours' => $letter?->working_hours ?: ($intern->working_hours ?: '42 hours per week'),
-            'project_description' => $letter?->project_description ?: ($intern->team?->project_description ?: ($intern->project_description ?: '')),
+            'project_description' => $defaultDescription,
         ];
 
         $this->showLetterModal = true;
     }
 
+    public function applyEvalGradeToLetter(): void
+    {
+        if (filled($this->letterEvalGrade)) {
+            $this->letterForm['grade'] = $this->letterEvalGrade;
+        }
+    }
+
+    public function resetLetterDescriptionFromTeam(): void
+    {
+        if (!$this->letterModalInternId) {
+            return;
+        }
+
+        $intern = Intern::with(['team', 'projectModules', 'offerletter', 'application'])->findOrFail($this->letterModalInternId);
+        $this->letterForm['project_description'] = CompletionDocumentService::buildDefaultLetterDescription($intern);
+    }
+
     public function closeLetterModal(): void
     {
         $this->showLetterModal = false;
+        $this->isEditingLetter = false;
         $this->letterModalInternId = null;
+        $this->letterEvalGrade = null;
         $this->letterForm = [];
     }
 
@@ -368,6 +417,7 @@ class ListCompletionDocuments extends Page
         }
 
         $intern = Intern::findOrFail($this->letterModalInternId);
+        $wasEditing = $this->isEditingLetter;
 
         $letter = app(CompletionDocumentService::class)->generateLetter(
             $intern,
@@ -378,7 +428,7 @@ class ListCompletionDocuments extends Page
         $this->closeLetterModal();
 
         Notification::make()
-            ->title("Completion Letter generated ({$letter->letter_ref_id})")
+            ->title(($wasEditing ? 'Completion Letter updated' : 'Completion Letter generated') . " ({$letter->letter_ref_id})")
             ->success()
             ->actions([
                 \Filament\Notifications\Actions\Action::make('view_letter')

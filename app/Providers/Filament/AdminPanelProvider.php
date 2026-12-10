@@ -1256,15 +1256,20 @@ class AdminPanelProvider extends PanelProvider
 
                         /* Ensure any section containing an active or focused dropdown sits above subsequent sections */
                         :is(.dark) .fi-page form .fi-section:focus-within,
-                        .fi-page form .fi-section:focus-within,
+                        .fi-page form .fi-section:focus-within {
+                            position: relative !important;
+                            z-index: 45 !important;
+                        }
                         :is(.dark) .fi-page form .fi-section:has(.choices.is-open),
                         .fi-page form .fi-section:has(.choices.is-open),
-                        :is(.dark) .fi-page form .fi-section:has(.is-open),
-                        .fi-page form .fi-section:has(.is-open),
-                        :is(.dark) .fi-page form .fi-section:has([aria-expanded="true"]),
-                        .fi-page form .fi-section:has([aria-expanded="true"]) {
+                        :is(.dark) .fi-page form .fi-section:has(.fi-fo-select .is-open),
+                        .fi-page form .fi-section:has(.fi-fo-select .is-open),
+                        :is(.dark) .fi-page form .fi-section:has(.fi-fo-select [aria-expanded="true"]),
+                        .fi-page form .fi-section:has(.fi-fo-select [aria-expanded="true"]),
+                        :is(.dark) .fi-page form .fi-section:has([role="combobox"][aria-expanded="true"]),
+                        .fi-page form .fi-section:has([role="combobox"][aria-expanded="true"]) {
                             position: relative !important;
-                            z-index: 40 !important;
+                            z-index: 60 !important;
                         }
 
                         :is(.dark) .fi-page form .fi-section-content-ctn,

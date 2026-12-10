@@ -282,7 +282,7 @@
         .signature-group {
             text-align: left;
             margin-bottom: 1.5mm;
-            margin-left: 2mm;
+            margin-left: 40mm;
         }
 
         .signature-line {
@@ -400,8 +400,8 @@
                     $completionCert = $intern?->completionCertificate;
 
                     // Recipient Name
-                    $rawName = $intern?->name
-                        ?: ($completionCert?->intern_name
+                    $rawName = $completionCert?->intern_name
+                        ?: ($intern?->name
                         ?: ($offer?->name
                         ?: ($intern?->application?->name ?? 'Intern')));
                     $recipientName = \Illuminate\Support\Str::title($rawName);

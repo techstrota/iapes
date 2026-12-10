@@ -138,20 +138,20 @@ class ListCandidates extends ListRecords
 
     public function getTabs(): array
     {
-        $batchDateSub = \App\Models\InterviewManagement\InterviewBatch::select('interview_date')
-            ->join('interview_assignments', 'interview_assignments.interview_batch_id', '=', 'interview_batches.id')
+        $batchDateSub = \App\Models\InterviewManagement\InterviewAssignment::selectRaw('COALESCE(interview_batches.interview_date, interview_assignments.interview_date)')
+            ->leftJoin('interview_batches', 'interview_assignments.interview_batch_id', '=', 'interview_batches.id')
             ->whereColumn('interview_assignments.application_id', 'applications.id')
             ->latest('interview_assignments.id')
             ->limit(1);
 
-        $batchTimeSub = \App\Models\InterviewManagement\InterviewBatch::select('start_time')
-            ->join('interview_assignments', 'interview_assignments.interview_batch_id', '=', 'interview_batches.id')
+        $batchTimeSub = \App\Models\InterviewManagement\InterviewAssignment::selectRaw('COALESCE(interview_batches.start_time, interview_assignments.start_time)')
+            ->leftJoin('interview_batches', 'interview_assignments.interview_batch_id', '=', 'interview_batches.id')
             ->whereColumn('interview_assignments.application_id', 'applications.id')
             ->latest('interview_assignments.id')
             ->limit(1);
 
-        $batchNameSub = \App\Models\InterviewManagement\InterviewBatch::select('interview_batch_name')
-            ->join('interview_assignments', 'interview_assignments.interview_batch_id', '=', 'interview_batches.id')
+        $batchNameSub = \App\Models\InterviewManagement\InterviewAssignment::selectRaw("COALESCE(interview_batches.interview_batch_name, 'Individual Interview')")
+            ->leftJoin('interview_batches', 'interview_assignments.interview_batch_id', '=', 'interview_batches.id')
             ->whereColumn('interview_assignments.application_id', 'applications.id')
             ->latest('interview_assignments.id')
             ->limit(1);

@@ -93,8 +93,10 @@
                     <table width="100%" cellpadding="0" cellspacing="0" style="margin: 25px 0;">
                         <tr>
                             <td class="details-card" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 25px;">
-                                <p style="margin-top: 0;"><strong>Batch:</strong> {{ $batch->interview_batch_name ?? 'Not Assigned' }}</p>
-                                <p><strong>Date:</strong> {{ $batch->interview_date ? \Carbon\Carbon::parse($batch->interview_date)->format('d-m-Y') : 'Not Assigned' }}</p>
+                                @if(!($batch instanceof \App\Models\InterviewManagement\InterviewAssignment))
+                                    <p style="margin-top: 0;"><strong>Batch:</strong> {{ $batch->interview_batch_name ?? 'Not Assigned' }}</p>
+                                @endif
+                                <p style="{{ ($batch instanceof \App\Models\InterviewManagement\InterviewAssignment) ? 'margin-top: 0;' : '' }}"><strong>Date:</strong> {{ $batch->interview_date ? \Carbon\Carbon::parse($batch->interview_date)->format('d-m-Y') : 'Not Assigned' }}</p>
                                 <p><strong>Time:</strong> {{ $batch->start_time ? \Carbon\Carbon::parse($batch->start_time)->format('h:i A') : 'Not Assigned' }}</p>
                                 <p style="margin-bottom: 0;"><strong>Location:</strong> {{ $batch->interview_location ?? 'Not Assigned' }}</p>
                             </td>

@@ -409,7 +409,7 @@
                                     </span>
                                     @if($hasLetter)
                                         <span style="font-family: ui-monospace, SFMono-Regular, monospace; font-weight: 700; color: #4edea3; background-color: rgba(16, 185, 129, 0.15); border: 1px solid rgba(78, 222, 163, 0.3); padding: 2px 8px; border-radius: 6px;">
-                                            {{ $letterRef ?: ('LET-' . $internCode) }}
+                                            {{ $letterRef ? preg_replace('/^LET-/i', '', $letterRef) : $internCode }}
                                         </span>
                                     @else
                                         <span style="font-weight: 600; color: #8e909f; background-color: #171f33; border: 1px dashed #222a3d; padding: 2px 8px; border-radius: 6px;">
@@ -426,11 +426,18 @@
                             <div style="display: flex; flex-direction: column; gap: 4px;">
                                 <button type="button" wire:click="openCertModal({{ $intern->id }})"
                                     style="width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 10px; font-size: 12px; font-weight: 700; border-radius: 8px; cursor: pointer; transition: all 0.15s ease; {{ $hasCert ? 'background-color: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35);' : 'background-color: #d97706; color: #FFFFFF; border: none; box-shadow: 0 1px 3px rgba(217, 119, 6, 0.3);' }}">
-                                    <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z" />
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
-                                    </svg>
-                                    {{ $hasCert ? 'Certificate' : 'Generate Cert' }}
+                                    @if($hasCert)
+                                        <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                        </svg>
+                                        Edit Cert
+                                    @else
+                                        <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z" />
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+                                        </svg>
+                                        Generate Cert
+                                    @endif
                                 </button>
                                 
                                 @if($hasCert)
@@ -451,10 +458,17 @@
                             <div style="display: flex; flex-direction: column; gap: 4px;">
                                 <button type="button" wire:click="openLetterModal({{ $intern->id }})"
                                     style="width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 10px; font-size: 12px; font-weight: 700; border-radius: 8px; cursor: pointer; transition: all 0.15s ease; {{ $hasLetter ? 'background-color: rgba(16, 185, 129, 0.15); color: #4edea3; border: 1px solid rgba(78, 222, 163, 0.35);' : 'background-color: #059669; color: #FFFFFF; border: none; box-shadow: 0 1px 3px rgba(5, 150, 105, 0.3);' }}">
-                                    <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                    </svg>
-                                    {{ $hasLetter ? 'Letter' : 'Generate Letter' }}
+                                    @if($hasLetter)
+                                        <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                        </svg>
+                                        Edit Letter
+                                    @else
+                                        <svg style="width: 14px; height: 14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                        </svg>
+                                        Generate Letter
+                                    @endif
                                 </button>
 
                                 @if($hasLetter)
@@ -499,8 +513,12 @@
                                 </svg>
                             </div>
                             <div>
-                                <h3 style="font-size: 16px; font-weight: 700; color: #fbbf24; margin: 0;">Completion Certificate</h3>
-                                <p style="font-size: 12px; color: #8e909f; margin: 2px 0 0 0;">Verify or modify details before certificate generation</p>
+                                <h3 style="font-size: 16px; font-weight: 700; color: #fbbf24; margin: 0;">
+                                    {{ $isEditingCert ? 'Edit Completion Certificate' : 'Completion Certificate' }}
+                                </h3>
+                                <p style="font-size: 12px; color: #8e909f; margin: 2px 0 0 0;">
+                                    {{ $isEditingCert ? 'Update certificate details — changes reflect immediately in View & PDF' : 'Verify or modify details before certificate generation' }}
+                                </p>
                             </div>
                         </div>
                         <button type="button" wire:click="closeCertModal" style="border: none; background: transparent; cursor: pointer; color: #8e909f; font-size: 22px; font-weight: 700;" onmouseover="this.style.color='#dae2fd'" onmouseout="this.style.color='#8e909f'">&times;</button>
@@ -508,7 +526,7 @@
 
                     {{-- Modal Body --}}
                     <div style="padding: 24px; display: flex; flex-direction: column; gap: 18px;">
-                        {{-- Readonly Intern Identity Pill --}}
+                        {{-- Readonly Intern Code Pill --}}
                         <div style="background-color: #0b1326; border: 1px solid #222a3d; border-radius: 10px; padding: 12px 16px;">
                             <div style="font-size: 11px; font-weight: 700; color: #8e909f; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Intern Information</div>
                             <div style="font-size: 14px; font-weight: 700; color: #dae2fd;">{{ $certForm['intern_name'] ?? '' }} ({{ $certForm['intern_code'] ?? '' }})</div>
@@ -517,14 +535,33 @@
 
                         {{-- Grid of Form Inputs --}}
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: 700; color: #c4c5d5; margin-bottom: 6px;">Intern Name (Printed on Certificate) *</label>
+                                <input type="text" wire:model="certForm.intern_name" required class="stitch-form-input" />
+                            </div>
+
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: 700; color: #c4c5d5; margin-bottom: 6px;">Certificate Ref ID</label>
+                                <input type="text" wire:model="certForm.cert_ref_id" class="stitch-form-input" />
+                            </div>
+
                             <div style="grid-column: span 2;">
                                 <label style="display: block; font-size: 12px; font-weight: 700; color: #c4c5d5; margin-bottom: 6px;">Project Name *</label>
                                 <input type="text" wire:model="certForm.project_name" required class="stitch-form-input" />
                             </div>
 
                             <div>
-                                <label style="display: block; font-size: 12px; font-weight: 700; color: #c4c5d5; margin-bottom: 6px;">Awarded Grade *</label>
-                                <input type="text" wire:model="certForm.grade" placeholder="e.g. A+, A, O" required class="stitch-form-input" />
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px;">
+                                    <label style="font-size: 12px; font-weight: 700; color: #c4c5d5; margin: 0;">Awarded Grade</label>
+                                    @if(filled($certEvalGrade))
+                                        <button type="button" wire:click="applyEvalGradeToCert"
+                                            title="Fetch grade from Marks Evaluation"
+                                            style="font-size: 10.5px; font-weight: 700; color: #fbbf24; background-color: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.35); padding: 1px 7px; border-radius: 5px; cursor: pointer;">
+                                            Eval: {{ $certEvalGrade }}
+                                        </button>
+                                    @endif
+                                </div>
+                                <input type="text" wire:model="certForm.grade" placeholder="e.g. A+, A, O" class="stitch-form-input" />
                             </div>
 
                             <div>
@@ -557,7 +594,7 @@
                         </button>
                         <button type="button" wire:click="saveCertificate"
                             style="padding: 8px 20px; font-size: 13px; font-weight: 700; color: #FFFFFF; background-color: #d97706; border: none; border-radius: 8px; cursor: pointer; box-shadow: 0 1px 3px rgba(217, 119, 6, 0.4);">
-                            Generate Certificate
+                            {{ $isEditingCert ? 'Update Certificate' : 'Generate Certificate' }}
                         </button>
                     </div>
                 </div>
@@ -580,8 +617,12 @@
                                 </svg>
                             </div>
                             <div>
-                                <h3 style="font-size: 16px; font-weight: 700; color: #4edea3; margin: 0;">Completion Letter</h3>
-                                <p style="font-size: 12px; color: #8e909f; margin: 2px 0 0 0;">Verify or modify letter parameters before document generation</p>
+                                <h3 style="font-size: 16px; font-weight: 700; color: #4edea3; margin: 0;">
+                                    {{ $isEditingLetter ? 'Edit Completion Letter' : 'Completion Letter' }}
+                                </h3>
+                                <p style="font-size: 12px; color: #8e909f; margin: 2px 0 0 0;">
+                                    {{ $isEditingLetter ? 'Update letter details — changes reflect immediately in View & PDF' : 'Verify or modify letter parameters before document generation' }}
+                                </p>
                             </div>
                         </div>
                         <button type="button" wire:click="closeLetterModal" style="border: none; background: transparent; cursor: pointer; color: #8e909f; font-size: 22px; font-weight: 700;" onmouseover="this.style.color='#dae2fd'" onmouseout="this.style.color='#8e909f'">&times;</button>
@@ -589,17 +630,42 @@
 
                     {{-- Modal Body --}}
                     <div style="padding: 24px; display: flex; flex-direction: column; gap: 18px;">
-                        {{-- Readonly Intern Identity Pill --}}
+                        {{-- Intern Identity Pill --}}
                         <div style="background-color: #0b1326; border: 1px solid #222a3d; border-radius: 10px; padding: 12px 16px;">
                             <div style="font-size: 11px; font-weight: 700; color: #8e909f; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Candidate Academic Profile</div>
                             <div style="font-size: 14px; font-weight: 700; color: #dae2fd;">{{ $letterForm['intern_name'] ?? '' }} ({{ $letterForm['intern_code'] ?? '' }})</div>
                             <div style="font-size: 12px; color: #8e909f; margin-top: 2px;">
-                                <strong style="color: #4edea3;">{{ $letterForm['degree'] ?? 'Degree' }}</strong> · {{ $letterForm['college'] ?: ($letterForm['university'] ?: 'Institution') }}
+                                <strong style="color: #4edea3;">{{ $letterForm['degree'] ?: 'Degree' }}</strong> · {{ $letterForm['college'] ?: ($letterForm['university'] ?: 'Institution') }}
                             </div>
                         </div>
 
                         {{-- Grid of Form Inputs --}}
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: 700; color: #c4c5d5; margin-bottom: 6px;">Intern Name (Printed on Letter) *</label>
+                                <input type="text" wire:model="letterForm.intern_name" required class="stitch-form-input" />
+                            </div>
+
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: 700; color: #c4c5d5; margin-bottom: 6px;">Internship ID</label>
+                                <input type="text" wire:model="letterForm.letter_ref_id" class="stitch-form-input" />
+                            </div>
+
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: 700; color: #c4c5d5; margin-bottom: 6px;">Degree / Program</label>
+                                <input type="text" wire:model="letterForm.degree" placeholder="e.g. Bachelor of Computer Applications" class="stitch-form-input" />
+                            </div>
+
+                            <div>
+                                <label style="display: block; font-size: 12px; font-weight: 700; color: #c4c5d5; margin-bottom: 6px;">College Name</label>
+                                <input type="text" wire:model="letterForm.college" class="stitch-form-input" />
+                            </div>
+
+                            <div style="grid-column: span 2;">
+                                <label style="display: block; font-size: 12px; font-weight: 700; color: #c4c5d5; margin-bottom: 6px;">University Name (Fallback if College Blank)</label>
+                                <input type="text" wire:model="letterForm.university" class="stitch-form-input" />
+                            </div>
+
                             <div>
                                 <label style="display: block; font-size: 12px; font-weight: 700; color: #c4c5d5; margin-bottom: 6px;">Letter Template *</label>
                                 <select wire:model="letterForm.template" required class="stitch-form-input">
@@ -609,7 +675,16 @@
                             </div>
 
                             <div>
-                                <label style="display: block; font-size: 12px; font-weight: 700; color: #c4c5d5; margin-bottom: 6px;">Awarded Grade</label>
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px;">
+                                    <label style="font-size: 12px; font-weight: 700; color: #c4c5d5; margin: 0;">Awarded Grade</label>
+                                    @if(filled($letterEvalGrade))
+                                        <button type="button" wire:click="applyEvalGradeToLetter"
+                                            title="Fetch grade from Marks Evaluation"
+                                            style="font-size: 10.5px; font-weight: 700; color: #4edea3; background-color: rgba(16, 185, 129, 0.14); border: 1px solid rgba(78, 222, 163, 0.35); padding: 1px 7px; border-radius: 5px; cursor: pointer;">
+                                            Eval: {{ $letterEvalGrade }}
+                                        </button>
+                                    @endif
+                                </div>
                                 <input type="text" wire:model="letterForm.grade" placeholder="e.g. A+, A, O" class="stitch-form-input" />
                             </div>
 
@@ -644,9 +719,15 @@
                             </div>
 
                             <div style="grid-column: span 2;">
-                                <label style="display: block; font-size: 12px; font-weight: 700; color: #c4c5d5; margin-bottom: 6px;">Project / Skills Deliverables Description (HTML or Plain Text)</label>
-                                <textarea wire:model="letterForm.project_description" rows="3" placeholder="Bullet points of key competencies and project achievements"
-                                    class="stitch-form-input" style="font-family: monospace;"></textarea>
+                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; flex-wrap: wrap;">
+                                    <label style="font-size: 12px; font-weight: 700; color: #c4c5d5; margin: 0;">Project / Skills Deliverables Description (HTML or Plain Text)</label>
+                                    <button type="button" wire:click="resetLetterDescriptionFromTeam"
+                                        style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: #4edea3; background-color: rgba(16, 185, 129, 0.14); border: 1px solid rgba(78, 222, 163, 0.35); padding: 3px 9px; border-radius: 6px; cursor: pointer;">
+                                        ↻ Auto-Fill from Project Team
+                                    </button>
+                                </div>
+                                <textarea wire:model="letterForm.project_description" rows="9" placeholder="Project Work, Modules, Mentor, and Technologies breakdown"
+                                    class="stitch-form-input" style="font-family: inherit; font-size: 13px; line-height: 1.55; resize: vertical;"></textarea>
                             </div>
                         </div>
                     </div>
@@ -659,7 +740,7 @@
                         </button>
                         <button type="button" wire:click="saveLetter"
                             style="padding: 8px 20px; font-size: 13px; font-weight: 700; color: #FFFFFF; background-color: #059669; border: none; border-radius: 8px; cursor: pointer; box-shadow: 0 1px 3px rgba(5, 150, 105, 0.4);">
-                            Generate Letter
+                            {{ $isEditingLetter ? 'Update Letter' : 'Generate Letter' }}
                         </button>
                     </div>
                 </div>

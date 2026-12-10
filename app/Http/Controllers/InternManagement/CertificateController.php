@@ -52,7 +52,7 @@ class CertificateController extends Controller
 
     private function resolveInterns(string $id): \Illuminate\Support\Collection
     {
-        $query = Intern::with(['offerletter.intern', 'completionCertificate', 'application', 'team']);
+        $query = Intern::with(['offerletter.intern', 'completionCertificate', 'completionLetter', 'application', 'team']);
 
         if ($id === 'all') {
             return $query->get();

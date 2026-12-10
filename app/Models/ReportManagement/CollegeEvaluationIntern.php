@@ -32,6 +32,27 @@ class CollegeEvaluationIntern extends Model
         'total_obtained_marks' => 'decimal:2',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(function (CollegeEvaluationIntern $evalIntern) {
+            if (!$evalIntern->intern_id || blank($evalIntern->grade)) {
+                return;
+            }
+
+            if (!$evalIntern->wasRecentlyCreated && !$evalIntern->wasChanged('grade')) {
+                return;
+            }
+
+            $cleanGrade = CollegeEvaluation::formatGradeOnly($evalIntern->grade);
+
+            Intern::where('id', $evalIntern->intern_id)->update(['grade' => $cleanGrade]);
+            \App\Models\InternManagement\CompletionCertificate::where('intern_id', $evalIntern->intern_id)
+                ->update(['grade' => $cleanGrade]);
+            \App\Models\InternManagement\CompletionLetter::where('intern_id', $evalIntern->intern_id)
+                ->update(['grade' => $cleanGrade]);
+        });
+    }
+
     public function collegeEvaluation(): BelongsTo
     {
         return $this->belongsTo(CollegeEvaluation::class, 'college_evaluation_id');
