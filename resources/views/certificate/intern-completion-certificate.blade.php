@@ -21,7 +21,7 @@
     <meta charset="utf-8">
     <title>{{ $displayOnly ? 'Internship Certificate Verification - TechStrota' : 'Internship Certificate - TechStrota' }}</title>
     @if(!$isPdf)
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
     @endif
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -35,28 +35,29 @@
 
         @media screen {
             #certificate-wrapper {
-                background-color: #0f172a;
-                background-image:
-                    radial-gradient(at 0% 0%, rgba(230, 81, 0, 0.25) 0px, transparent 50%),
-                    radial-gradient(at 100% 0%, rgba(244, 162, 67, 0.2) 0px, transparent 50%),
-                    radial-gradient(at 50% 50%, rgba(30, 41, 59, 0.5) 0px, transparent 100%),
-                    linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
-                    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
-                background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+                background: {{ $displayOnly ? '#f1f5f9' : '#0f172a' }};
                 min-height: 100vh;
-                padding: 40px 20px;
+                padding: 32px 16px;
                 font-family: 'Inter', sans-serif;
                 display: flex;
                 flex-direction: column;
                 align-items: center;
-                justify-content: flex-start;
+                justify-content: {{ $displayOnly ? 'center' : 'flex-start' }};
+                overflow-x: hidden;
             }
 
             .cert-scale-wrapper {
-                margin-bottom: 40px;
-                box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.1);
+                margin-bottom: 24px;
+                box-shadow: {{ $displayOnly ? '0 14px 36px -8px rgba(15, 23, 42, 0.22)' : '0 25px 50px -12px rgba(0, 0, 0, 0.55)' }};
                 border-radius: 2px;
                 background: #ffffff;
+                overflow: hidden;
+            }
+
+            @media (max-width: 640px) {
+                #certificate-wrapper {
+                    padding: 18px 10px;
+                }
             }
 
             .web-toolbar {
@@ -122,10 +123,17 @@
             }
 
             .cert-scale-wrapper {
+                width: auto !important;
+                height: auto !important;
                 margin: 0 !important;
                 box-shadow: none !important;
+                overflow: visible !important;
                 page-break-after: always;
                 page-break-inside: avoid;
+            }
+
+            .cert-container {
+                transform: none !important;
             }
         }
 
@@ -203,14 +211,24 @@
             flex-direction: column;
             align-items: center;
             text-align: center;
-            padding: 11mm 25mm 10mm 25mm;
+            padding: 13mm 25mm 52mm 25mm;
             box-sizing: border-box;
+        }
+
+        .cert-main-block {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
         }
 
         .cert-logo {
             height: 64px;
-            margin-bottom: 4mm;
+            margin-bottom: 2mm;
             object-fit: contain;
+            flex-shrink: 0;
         }
 
         .cert-title {
@@ -220,7 +238,7 @@
             color: #0b3b60;
             letter-spacing: 1.5pt;
             text-transform: uppercase;
-            margin: 0 0 2.5mm 0;
+            margin: 0 0 4.5mm 0;
             line-height: 1.1;
         }
 
@@ -229,7 +247,7 @@
             font-size: 19pt;
             font-weight: 700;
             color: #000000;
-            margin: 0 0 3mm 0;
+            margin: 0 0 4.5mm 0;
             letter-spacing: 0.2pt;
         }
 
@@ -237,7 +255,7 @@
             font-family: 'Playfair Display', Georgia, serif;
             font-weight: 700;
             color: #b85d18;
-            margin: 0 0 1.5mm 0;
+            margin: 0 0 2.5mm 0;
             line-height: 1.15;
             letter-spacing: 0.5pt;
             text-shadow: 1px 1px 1.5px rgba(0, 0, 0, 0.15);
@@ -249,7 +267,7 @@
             width: 68%;
             height: 1.8px;
             background: linear-gradient(90deg, transparent, #FF7043 25%, #FF7043 75%, transparent);
-            margin: 0 auto 5.5mm auto;
+            margin: 0 auto 7mm auto;
             opacity: 0.7;
         }
 
@@ -489,16 +507,18 @@
                         <div class="cert-content">
                             <img src="{{ $logoSrc }}" alt="TechStrota" class="cert-logo">
 
-                            <div class="cert-title">Certificate of Internship</div>
-                            <div class="cert-subtitle">This is to certify that</div>
+                            <div class="cert-main-block">
+                                <div class="cert-title">Certificate of Internship</div>
+                                <div class="cert-subtitle">This is to certify that</div>
 
-                            <div class="cert-recipient" style="font-size: {{ $nameFontSize }};">
-                                {{ $recipientName }}
-                            </div>
-                            <div class="cert-divider"></div>
+                                <div class="cert-recipient" style="font-size: {{ $nameFontSize }};">
+                                    {{ $recipientName }}
+                                </div>
+                                <div class="cert-divider"></div>
 
-                            <div class="cert-body">
-                                has successfully completed a <b>{{ $displayRole }}</b> internship at <b>TechStrota</b>. The internship was conducted from <b>{{ $joiningDateFormatted }}</b> to <b>{{ $completionDateFormatted }}</b>. During this tenure, the intern demonstrated exceptional professional conduct and technical proficiency.
+                                <div class="cert-body">
+                                    has successfully completed a <b>{{ $displayRole }}</b> internship at <b>TechStrota</b>. The internship was conducted from <b>{{ $joiningDateFormatted }}</b> to <b>{{ $completionDateFormatted }}</b>. During this tenure, the intern demonstrated exceptional professional conduct and technical proficiency.
+                                </div>
                             </div>
                         </div>
 
@@ -532,5 +552,35 @@
             @endforeach
         @endif
     </div>
+    @if(!$isPdf)
+        <script>
+            (function () {
+                function fitCertificates() {
+                    var pad = window.innerWidth < 640 ? 20 : 32;
+                    var availW = Math.max(260, document.documentElement.clientWidth - pad);
+                    document.querySelectorAll('.cert-scale-wrapper').forEach(function (wrap) {
+                        var card = wrap.querySelector('.cert-container');
+                        if (!card) return;
+                        card.style.transform = 'none';
+                        var w = card.offsetWidth || 1122.52;
+                        var h = card.offsetHeight || 793.7;
+                        var scale = Math.min(1, availW / w);
+                        wrap.style.width = Math.round(w * scale) + 'px';
+                        wrap.style.height = Math.round(h * scale) + 'px';
+                        if (scale < 1) {
+                            card.style.transformOrigin = 'top left';
+                            card.style.transform = 'scale(' + scale + ')';
+                        }
+                    });
+                }
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', fitCertificates);
+                } else {
+                    fitCertificates();
+                }
+                window.addEventListener('resize', fitCertificates);
+            })();
+        </script>
+    @endif
 </body>
 </html>
