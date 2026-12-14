@@ -249,6 +249,7 @@ class CollegeEvaluationResource extends Resource
                                         ->options([
                                             'sr_no'               => '🔢 Serial Number (Sr. No.)',
                                             'student_id'          => '🆔 Student ID / Enrollment No',
+                                            'roll_no'             => '🎓 Roll No (From Intern Profile)',
                                             'student_name'        => '👤 Student Full Name',
                                             'custom_text'         => '📝 Custom Text Column (e.g. Course/Module, Project)',
                                             'grade'               => '🏆 Grade (Letter Grade)',
@@ -261,11 +262,12 @@ class CollegeEvaluationResource extends Resource
                                         ->live()
                                         ->afterStateUpdated(function ($state, Forms\Set $set, Forms\Get $get) {
                                             $currLabel = $get('label');
-                                            $defaults = ['Sr. No.', 'Student ID', 'Student Name', 'Course Name/ Module Name', 'Grade', 'Marks', 'Attendance', 'Task Work', 'Custom Criterion', 'Weekly Report'];
+                                            $defaults = ['Sr. No.', 'Student ID', 'Roll No', 'Student Name', 'Course Name/ Module Name', 'Grade', 'Marks', 'Attendance', 'Task Work', 'Custom Criterion', 'Weekly Report'];
                                             if (blank($currLabel) || in_array($currLabel, $defaults)) {
                                                 match ($state) {
                                                     'sr_no'               => $set('label', 'Sr. No.'),
                                                     'student_id'          => $set('label', 'Student ID'),
+                                                    'roll_no'             => $set('label', 'Roll No'),
                                                     'student_name'        => $set('label', 'Student Name'),
                                                     'custom_text'         => $set('label', 'Course Name/ Module Name'),
                                                     'grade'               => $set('label', 'Grade'),

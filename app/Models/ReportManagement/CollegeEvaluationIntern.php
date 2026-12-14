@@ -75,6 +75,21 @@ class CollegeEvaluationIntern extends Model
     }
 
     /**
+     * Resolves student's Roll No directly from their Intern profile (or manual row fallback).
+     */
+    public function getRollNoAttribute(): string
+    {
+        if (filled($this->intern?->roll_no)) {
+            return (string) $this->intern->roll_no;
+        }
+        $custom = $this->getCustomValue('roll_no');
+        if (filled($custom)) {
+            return (string) $custom;
+        }
+        return '—';
+    }
+
+    /**
      * Resolves student name (custom name or system intern name).
      */
     public function getStudentNameAttribute(): string
@@ -112,6 +127,7 @@ class CollegeEvaluationIntern extends Model
 
         return match ($type) {
             'student_id'   => $this->student_id,
+            'roll_no'      => $this->roll_no,
             'student_name' => $this->student_name,
             'grade'        => strtoupper($this->grade ?: 'PASS'),
             'direct_marks', 'total_marks', 'marks' => rtrim(rtrim(number_format((float)$this->total_obtained_marks, 2), '0'), '.'),

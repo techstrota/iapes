@@ -159,6 +159,7 @@ class ViewCollegeEvaluation extends ViewRecord
                 $colMap[$key] = match ($t) {
                     'sr_no'        => 6.0,
                     'student_id'   => 17.0,
+                    'roll_no'      => 17.0,
                     'student_name' => 24.0,
                     'grade'        => 10.0,
                     'direct_marks', 'total_marks', 'marks' => 10.5,
@@ -218,7 +219,7 @@ class ViewCollegeEvaluation extends ViewRecord
                 'sr_no'        => 5.0,
                 'grade'        => 9.0,
                 'direct_marks', 'total_marks', 'marks' => 10.5,
-                'student_id'   => max(15.0, min(22.0, $maxLen * 1.4)),
+                'student_id', 'roll_no' => max(15.0, min(22.0, $maxLen * 1.4)),
                 'student_name' => max(22.0, min(35.0, $maxLen * 1.1)),
                 default        => max(25.0, min(45.0, $maxLen * 1.3)),
             };
@@ -300,6 +301,12 @@ class ViewCollegeEvaluation extends ViewRecord
         $cleanVal = trim($value);
         if ($colKey === 'student_id') {
             $evalIntern->custom_student_id = $cleanVal;
+        } elseif ($colKey === 'roll_no') {
+            if ($evalIntern->intern) {
+                $evalIntern->intern->update(['roll_no' => $cleanVal !== '' && $cleanVal !== '—' ? $cleanVal : null]);
+            } else {
+                $evalIntern->setCustomValue('roll_no', $cleanVal);
+            }
         } elseif ($colKey === 'student_name') {
             $evalIntern->custom_student_name = $cleanVal;
         } elseif (in_array($colKey, ['marks', 'total_marks', 'direct_marks'])) {
@@ -327,6 +334,12 @@ class ViewCollegeEvaluation extends ViewRecord
                     $cleanVal = trim((string)$val);
                     if ($key === 'student_id') {
                         $evalIntern->custom_student_id = $cleanVal;
+                    } elseif ($key === 'roll_no') {
+                        if ($evalIntern->intern) {
+                            $evalIntern->intern->update(['roll_no' => $cleanVal !== '' && $cleanVal !== '—' ? $cleanVal : null]);
+                        } else {
+                            $evalIntern->setCustomValue('roll_no', $cleanVal);
+                        }
                     } elseif ($key === 'student_name') {
                         $evalIntern->custom_student_name = $cleanVal;
                     } elseif (in_array($key, ['marks', 'total_marks', 'direct_marks'])) {

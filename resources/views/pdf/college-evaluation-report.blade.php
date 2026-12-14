@@ -65,6 +65,7 @@
             $w = match ($t) {
                 'sr_no'        => 6.0,
                 'student_id'   => 17.0,
+                'roll_no'      => 17.0,
                 'student_name' => 24.0,
                 'grade'        => 10.0,
                 'direct_marks', 'total_marks', 'marks' => 10.5,
@@ -491,6 +492,8 @@
                                 {{ $index + 1 }}
                             @elseif ($cType === 'student_id')
                                 {{ $item->student_id }}
+                            @elseif ($cType === 'roll_no')
+                                {{ $item->roll_no }}
                             @elseif ($cType === 'student_name')
                                 {{ $item->student_name }}
                             @elseif ($cType === 'grade')

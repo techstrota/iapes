@@ -334,6 +334,10 @@
                                             <span style="font-family: monospace; font-weight: 700; color: #60a5fa;">
                                                 {{ $item->student_id }}
                                             </span>
+                                        @elseif ($cType === 'roll_no')
+                                            <span style="font-family: monospace; font-weight: 700; color: #93c5fd;">
+                                                {{ $item->roll_no }}
+                                            </span>
                                         @elseif ($cType === 'student_name')
                                             <div style="font-weight: 700; color: #ffffff;">
                                                 {{ $item->student_name }}
@@ -910,6 +914,8 @@
                                                                 {{ $index + 1 }}
                                                             @elseif ($cType === 'student_id')
                                                                 {{ $item->student_id }}
+                                                            @elseif ($cType === 'roll_no')
+                                                                {{ $item->roll_no }}
                                                             @elseif ($cType === 'student_name')
                                                                 {{ $item->student_name }}
                                                             @elseif ($cType === 'grade')

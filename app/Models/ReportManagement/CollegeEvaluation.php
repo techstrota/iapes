@@ -252,6 +252,7 @@ class CollegeEvaluation extends Model
                 $label = match ($type) {
                     'sr_no'               => 'Sr. No.',
                     'student_id'          => 'Student ID',
+                    'roll_no'             => 'Roll No',
                     'student_name'        => 'Student Name',
                     'grade'               => 'Grade',
                     'marks', 'direct_marks', 'total_marks' => 'Marks',
@@ -265,6 +266,7 @@ class CollegeEvaluation extends Model
             $baseKey = match ($type) {
                 'sr_no'               => 'sr_no',
                 'student_id'          => 'student_id',
+                'roll_no'             => 'roll_no',
                 'student_name'        => 'student_name',
                 'grade'               => 'grade',
                 'marks', 'direct_marks', 'total_marks' => 'marks',
@@ -284,7 +286,7 @@ class CollegeEvaluation extends Model
             }
 
             $align = match ($type) {
-                'student_id', 'student_name', 'custom_text' => 'left',
+                'student_id', 'roll_no', 'student_name', 'custom_text' => 'left',
                 default => 'center',
             };
 
