@@ -198,11 +198,38 @@ class Intern extends Authenticatable implements FilamentUser
         }
     }
 
+    public const POST_COMPLETION_GRACE_DAYS = 7;
+
+    /**
+     * Returns the final timestamp until which the intern may access the dashboard
+     * (completion date + 7-day post-completion grace window), or null if no end date.
+     */
+    public function getPortalAccessExpiresAt(): ?Carbon
+    {
+        $rawCompletionDate = $this->completion_date ?: $this->offerletter?->completion_date;
+        if (! $rawCompletionDate) {
+            return null;
+        }
+
+        return Carbon::parse($rawCompletionDate)->addDays(self::POST_COMPLETION_GRACE_DAYS)->endOfDay();
+    }
+
+    /**
+     * Checks whether the intern's post-completion 7-day portal access window has expired.
+     */
+    public function isPortalAccessExpired(): bool
+    {
+        $expiresAt = $this->getPortalAccessExpiresAt();
+
+        return $expiresAt !== null && $expiresAt->isPast();
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
         return $panel->getId() === 'intern'
             && (bool) $this->is_active
-            && (bool) $this->is_login_enabled;
+            && (bool) $this->is_login_enabled
+            && ! $this->isPortalAccessExpired();
     }
 
     public function scopeLoginEnabled($query)

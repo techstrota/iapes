@@ -54,18 +54,14 @@ class Login extends BaseLogin
 
             $intern = auth('intern')->user(); 
 
-            // 2. Check dates and status
-            $completionDate = $intern->offerletter?->completion_date 
-                ? \Carbon\Carbon::parse($intern->offerletter->completion_date) 
-                : null;
-                
-            $isExpired = $completionDate && $completionDate->isPast();
+            // 2. Check dates (with 1-week post-completion grace access) and status
+            $isExpired = $intern->isPortalAccessExpired();
             $isInactive = !$intern->is_active;
             $isLoginDisabled = ! (bool) $intern->is_login_enabled;
 
             if ($isExpired || $isInactive || $isLoginDisabled) {
                 if ($isExpired) {
-                    $message = 'Your internship period has ended. Access is no longer permitted.';
+                    $message = 'Your internship period and 7-day post-completion portal access have ended. Access is no longer permitted.';
                 } elseif ($isInactive) {
                     $message = 'Your account is currently inactive. Please contact Admin.';
                 } else {
