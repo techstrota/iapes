@@ -328,10 +328,10 @@ class ListCompletionDocuments extends Page
             ->actions([
                 \Filament\Notifications\Actions\Action::make('view_cert')
                     ->label('View')
-                    ->url(route('intern.certificate.view', ['id' => $intern->id]), shouldOpenInNewTab: true),
+                    ->url(route('intern.certificate.view', ['id' => $intern->id, 'v' => now()->timestamp]), shouldOpenInNewTab: true),
                 \Filament\Notifications\Actions\Action::make('download_cert')
                     ->label('Download PDF')
-                    ->url(route('intern.certificate.download', ['id' => $intern->id]), shouldOpenInNewTab: true),
+                    ->url(route('intern.certificate.download', ['id' => $intern->id, 'v' => now()->timestamp]), shouldOpenInNewTab: true),
             ])
             ->persistent()
             ->send();
@@ -433,10 +433,10 @@ class ListCompletionDocuments extends Page
             ->actions([
                 \Filament\Notifications\Actions\Action::make('view_letter')
                     ->label('View')
-                    ->url(route('intern.completion_letter.view', ['id' => $intern->id]), shouldOpenInNewTab: true),
+                    ->url(route('intern.completion_letter.view', ['id' => $intern->id, 'v' => now()->timestamp]), shouldOpenInNewTab: true),
                 \Filament\Notifications\Actions\Action::make('download_letter')
                     ->label('Download PDF')
-                    ->url(route('intern.completion_letter.download', ['id' => $intern->id]), shouldOpenInNewTab: true),
+                    ->url(route('intern.completion_letter.download', ['id' => $intern->id, 'v' => now()->timestamp]), shouldOpenInNewTab: true),
             ])
             ->persistent()
             ->send();

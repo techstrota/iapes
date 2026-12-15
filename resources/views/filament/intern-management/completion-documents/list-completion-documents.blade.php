@@ -441,12 +441,13 @@
                                 </button>
                                 
                                 @if($hasCert)
+                                    @php $certVer = $intern->completionCertificate?->updated_at?->timestamp ?? $intern->updated_at?->timestamp ?? 1; @endphp
                                     <div style="display: flex; gap: 4px;">
-                                        <a href="{{ route('intern.certificate.view', ['id' => $intern->id]) }}" target="_blank"
+                                        <a href="{{ route('intern.certificate.view', ['id' => $intern->id, 'v' => $certVer]) }}" target="_blank"
                                            style="flex: 1; text-align: center; font-size: 11px; font-weight: 600; color: #c4c5d5; background-color: #171f33; border: 1px solid #222a3d; padding: 3px; border-radius: 5px; text-decoration: none;">
                                             View
                                         </a>
-                                        <a href="{{ route('intern.certificate.download', ['id' => $intern->id]) }}" target="_blank"
+                                        <a href="{{ route('intern.certificate.download', ['id' => $intern->id, 'v' => $certVer]) }}" target="_blank"
                                            style="flex: 1; text-align: center; font-size: 11px; font-weight: 600; color: #fbbf24; background-color: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.3); padding: 3px; border-radius: 5px; text-decoration: none;">
                                             PDF
                                         </a>
@@ -472,12 +473,13 @@
                                 </button>
 
                                 @if($hasLetter)
+                                    @php $letterVer = $intern->completionLetter?->updated_at?->timestamp ?? $intern->updated_at?->timestamp ?? 1; @endphp
                                     <div style="display: flex; gap: 4px;">
-                                        <a href="{{ route('intern.completion_letter.view', ['id' => $intern->id]) }}" target="_blank"
+                                        <a href="{{ route('intern.completion_letter.view', ['id' => $intern->id, 'v' => $letterVer]) }}" target="_blank"
                                            style="flex: 1; text-align: center; font-size: 11px; font-weight: 600; color: #c4c5d5; background-color: #171f33; border: 1px solid #222a3d; padding: 3px; border-radius: 5px; text-decoration: none;">
                                             View
                                         </a>
-                                        <a href="{{ route('intern.completion_letter.download', ['id' => $intern->id]) }}" target="_blank"
+                                        <a href="{{ route('intern.completion_letter.download', ['id' => $intern->id, 'v' => $letterVer]) }}" target="_blank"
                                            style="flex: 1; text-align: center; font-size: 11px; font-weight: 600; color: #4edea3; background-color: rgba(16, 185, 129, 0.15); border: 1px solid rgba(78, 222, 163, 0.3); padding: 3px; border-radius: 5px; text-decoration: none;">
                                             PDF
                                         </a>

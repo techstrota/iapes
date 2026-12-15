@@ -72,16 +72,25 @@ class CertificateController extends Controller
 
         if ($interns->count() === 1) {
             $intern = $interns->first();
-            $template = $intern->completion_letter_template ?? 'bachelors';
+            $template = $intern->completionLetter?->template ?: ($intern->completion_letter_template ?: 'bachelors');
+            $viewName = view()->exists("completionletter.{$template}") ? "completionletter.{$template}" : 'completionletter.bachelors';
             return response(
-                View::make("completionletter.{$template}", ['intern' => $intern, 'isPdf' => false, 'logo'   => $logoBase64,])->render(),
-                200, ['Content-Type' => 'text/html; charset=UTF-8']
+                View::make($viewName, ['intern' => $intern, 'isPdf' => false, 'logo' => $logoBase64])->render(),
+                200,
+                [
+                    'Content-Type' => 'text/html; charset=UTF-8',
+                    'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+                ]
             );
         }
 
         return response(
-            View::make('completionletter.bulk', ['interns' => $interns, 'isPdf' => false, 'logo'   => $logoBase64,])->render(),
-            200, ['Content-Type' => 'text/html; charset=UTF-8']
+            View::make('completionletter.bulk', ['interns' => $interns, 'isPdf' => false, 'logo' => $logoBase64])->render(),
+            200,
+            [
+                'Content-Type' => 'text/html; charset=UTF-8',
+                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            ]
         );
     }
 
@@ -90,15 +99,26 @@ class CertificateController extends Controller
         [$interns, $offers, $logoBase64, $qrCodes] = $this->prepareViewData($id);
 
         $filename = $interns->count() === 1
-            ? 'completion_letter_' . str_replace(['/', '\\'], '-', $interns->first()->intern_code) . '.pdf'
+            ? 'completion_letter_' . str_replace(['/', '\\'], '-', $interns->first()->intern_code ?: 'INT-' . $interns->first()->id) . '.pdf'
             : 'completion_letters_bulk.pdf';
 
-        $html = View::make('completionletter.bulk', [
-            'offers'  => $offers,
-            'isPdf'   => true,
-            'logo'    => $logoBase64,
-            'interns' => $interns,
-        ])->render();
+        if ($interns->count() === 1) {
+            $intern = $interns->first();
+            $template = $intern->completionLetter?->template ?: ($intern->completion_letter_template ?: 'bachelors');
+            $viewName = view()->exists("completionletter.{$template}") ? "completionletter.{$template}" : 'completionletter.bachelors';
+            $html = View::make($viewName, [
+                'intern' => $intern,
+                'isPdf'  => true,
+                'logo'   => $logoBase64,
+            ])->render();
+        } else {
+            $html = View::make('completionletter.bulk', [
+                'offers'  => $offers,
+                'isPdf'   => true,
+                'logo'    => $logoBase64,
+                'interns' => $interns,
+            ])->render();
+        }
 
         $pdf = $this->getBrowsershot($html)
             ->format('A4')
@@ -107,7 +127,8 @@ class CertificateController extends Controller
 
         return response($pdf)
             ->header('Content-Type', 'application/pdf')
-            ->header('Content-Disposition', "attachment; filename=\"{$filename}\"");
+            ->header('Content-Disposition', "attachment; filename=\"{$filename}\"")
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }
 
     // --- CERTIFICATE METHODS ---
@@ -132,7 +153,10 @@ class CertificateController extends Controller
                 'displayOnly' => $isDisplayOnly,
             ])->render(),
             200,
-            ['Content-Type' => 'text/html; charset=UTF-8']
+            [
+                'Content-Type' => 'text/html; charset=UTF-8',
+                'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
+            ]
         );
     }
 
@@ -166,7 +190,8 @@ class CertificateController extends Controller
 
         return response($pdf)
             ->header('Content-Type', 'application/pdf')
-            ->header('Content-Disposition', "attachment; filename=\"{$filename}\"");
+            ->header('Content-Disposition', "attachment; filename=\"{$filename}\"")
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }
 
     /**

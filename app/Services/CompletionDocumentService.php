@@ -68,14 +68,17 @@ class CompletionDocumentService
         if (!empty($data['completion_letter_template'])) {
             $internUpdates['completion_letter_template'] = $data['completion_letter_template'];
         }
-        if (!empty($cert->joining_date) && empty($intern->joining_date)) {
+        if (!empty($cert->joining_date)) {
             $internUpdates['joining_date'] = $cert->joining_date;
         }
-        if (!empty($cert->completion_date) && empty($intern->completion_date)) {
+        if (!empty($cert->completion_date)) {
             $internUpdates['completion_date'] = $cert->completion_date;
         }
-        if (!empty($cert->internship_role) && empty($intern->internship_role)) {
+        if (!empty($cert->internship_role)) {
             $internUpdates['internship_role'] = $cert->internship_role;
+        }
+        if (filled($data['intern_name'] ?? null)) {
+            $internUpdates['name'] = $cert->intern_name;
         }
 
         $intern->update($internUpdates);
@@ -150,23 +153,26 @@ class CompletionDocumentService
         if (!empty($letter->working_hours)) {
             $internUpdates['working_hours'] = $letter->working_hours;
         }
-        if (!empty($letter->joining_date) && empty($intern->joining_date)) {
+        if (!empty($letter->joining_date)) {
             $internUpdates['joining_date'] = $letter->joining_date;
         }
-        if (!empty($letter->completion_date) && empty($intern->completion_date)) {
+        if (!empty($letter->completion_date)) {
             $internUpdates['completion_date'] = $letter->completion_date;
         }
-        if (!empty($letter->internship_role) && empty($intern->internship_role)) {
+        if (!empty($letter->internship_role)) {
             $internUpdates['internship_role'] = $letter->internship_role;
         }
-        if (!empty($letter->degree) && empty($intern->degree)) {
+        if (array_key_exists('degree', $data)) {
             $internUpdates['degree'] = $letter->degree;
         }
-        if (!empty($letter->college) && empty($intern->college)) {
+        if (array_key_exists('college', $data)) {
             $internUpdates['college'] = $letter->college;
         }
-        if (!empty($letter->university) && empty($intern->university)) {
+        if (array_key_exists('university', $data)) {
             $internUpdates['university'] = $letter->university;
+        }
+        if (filled($data['intern_name'] ?? null)) {
+            $internUpdates['name'] = $letter->intern_name;
         }
 
         $intern->update($internUpdates);

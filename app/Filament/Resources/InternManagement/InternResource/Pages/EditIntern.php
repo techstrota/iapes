@@ -120,6 +120,57 @@ class EditIntern extends EditRecord
             ]);
         }
 
+        // 3. Sync changed fields to existing Completion Letter snapshot so View & PDF stay up to date
+        $rawIntern = $this->record;
+        if ($rawIntern->completionLetter) {
+            $letterFieldMap = [
+                'name'                       => 'intern_name',
+                'internship_role'            => 'internship_role',
+                'degree'                     => 'degree',
+                'college'                    => 'college',
+                'university'                 => 'university',
+                'joining_date'               => 'joining_date',
+                'completion_date'            => 'completion_date',
+                'issuing_date'               => 'issuing_date',
+                'project_name'               => 'project_name',
+                'grade'                      => 'grade',
+                'working_hours'              => 'working_hours',
+                'completion_letter_template' => 'template',
+                'project_description'        => 'project_description',
+            ];
+            $letterSync = [];
+            foreach ($letterFieldMap as $internAttr => $letterAttr) {
+                if ($rawIntern->wasChanged($internAttr)) {
+                    $letterSync[$letterAttr] = $rawIntern->{$internAttr};
+                }
+            }
+            if (!empty($letterSync)) {
+                $rawIntern->completionLetter->update($letterSync);
+            }
+        }
+
+        // 4. Sync changed fields to existing Completion Certificate snapshot
+        if ($rawIntern->completionCertificate) {
+            $certFieldMap = [
+                'name'            => 'intern_name',
+                'internship_role' => 'internship_role',
+                'joining_date'    => 'joining_date',
+                'completion_date' => 'completion_date',
+                'issuing_date'    => 'issuing_date',
+                'project_name'    => 'project_name',
+                'grade'           => 'grade',
+            ];
+            $certSync = [];
+            foreach ($certFieldMap as $internAttr => $certAttr) {
+                if ($rawIntern->wasChanged($internAttr)) {
+                    $certSync[$certAttr] = $rawIntern->{$internAttr};
+                }
+            }
+            if (!empty($certSync)) {
+                $rawIntern->completionCertificate->update($certSync);
+            }
+        }
+
         Notification::make()
             ->title('Intern details saved and synchronized successfully')
             ->success()
